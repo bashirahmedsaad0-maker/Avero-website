@@ -1,0 +1,2 @@
+# Apache / LiteSpeed (Hostinger): show the designed page for any missing address
+ErrorDocument 404 /404.html
