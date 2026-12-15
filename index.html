@@ -19,12 +19,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314383A'/%3E%3Cpath d='M12 48 L24 14 L30 14 L42 48 L35 48 L27 22 L19 48Z' fill='%23EDF3F2'/%3E%3Cpath d='M32 14 L39 14 L45 34 L51 14 L57 14 L48 48 L42 48Z' fill='%23A3C9E2'/%3E%3C/svg%3E">
 <!-- fonts are self-hosted (assets/fonts); both faces show in the first screen, so both load early -->
-<link rel="preload" href="assets/fonts/piazzolla-opsz-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/piazzolla-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/ysabeau-office-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<!-- the loader: a dark sheet with the logo that lifts away once the page is ready (assets/motion.js).
+     Without script it never shows; if the script fails it hides itself after 2.5 seconds. -->
+<div class="loader" aria-hidden="true"><img class="loader-logo" src="assets/img/logo-avero.png" alt="" width="520" height="120"></div>
 
 <div class="env" aria-hidden="true"></div>
 
@@ -48,16 +51,15 @@
       </button>
     </div>
     <nav aria-label="Sections">
+      <!-- seven places a visitor would want to jump to (cut from twelve at the user's request, 2026-12-15):
+           At a glance, The homes, Finishes, Questions and Contact are passed on the way or repeated below the list -->
       <ul class="menu-list">
-        <li><a href="#glance">At a glance</a></li>
-        <li><a href="#location">Location</a></li>
         <li><a href="#building">The building</a></li>
-        <li><a href="#homes">The homes</a></li>
+        <li><a href="#location">Location</a></li>
+        <li><a href="#residences">Residences</a></li>
         <li><a href="#availability">Prices and availability</a></li>
-        <li><a href="#finishes">Finishes</a></li>
         <li><a href="#rooftop">The rooftop</a></li>
         <li><a href="#developer">Zain Properties</a></li>
-        <li><a href="#faq">Questions</a></li>
         <li><a href="#visit">Book a visit</a></li>
       </ul>
     </nav>
@@ -78,9 +80,9 @@
 </div>
 <nav class="chapters" aria-label="Chapters">
   <ol>
-    <li><a href="#location" data-ch="location"><span>True North</span></a></li>
     <li><a href="#building" data-ch="building"><span>Built True</span></a></li>
-    <li><a href="#homes" data-ch="homes"><span>True Space</span></a></li>
+    <li><a href="#location" data-ch="location"><span>True North</span></a></li>
+    <li><a href="#residences" data-ch="residences"><span>True Space</span></a></li>
     <li><a href="#rooftop" data-ch="rooftop"><span>True Heights</span></a></li>
     <li><a href="#developer" data-ch="developer"><span>True to its Word</span></a></li>
   </ol>
@@ -88,96 +90,45 @@
 
 <main id="main" tabindex="-1">
 
-<!-- HERO: on laptops and desktops a tall drawing sheet turns from pencil sketch to finished building as you scroll.
-     Phones, portrait tablets and reduced motion keep the full-bleed still. -->
+<!-- HERO: one pinned scene, on every screen size. As you scroll, golden hour turns to night (the lights come on), "Live true."
+     drifts up and away, the picture fades into the dark ground and AVERO comes up in its place (assets/motion.js, "hero: day to night").
+     Reduced motion and no script: one screen, golden hour only, no wordmark. -->
 <section class="hero" id="top" aria-label="Avero introduction">
   <div class="stage">
-    <div class="pan">
-      <picture>
-        <!-- this media list can only match in sheet mode (see STATIC_Q in site.js), where .pan is hidden, so desktops skip the download -->
-        <source media="(orientation: landscape) and (min-width: 721px) and (min-height: 561px) and (prefers-reduced-motion: no-preference)"
-                srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
-        <!-- phones and portrait tablets: the whole tower in a 9:16 frame, sharp at 3x; drawn height-bound on tall screens, so sizes follows the height -->
-        <source media="(orientation: portrait) and (max-width: 1024px), (orientation: portrait) and (pointer: coarse)"
-                srcset="assets/img/hero-phone-960.webp 960w, assets/img/hero-phone-1440.webp 1440w, assets/img/hero-phone-2048.webp 2048w"
-                sizes="(max-aspect-ratio: 558/1000) 56vh, 100vw"
-                width="2048" height="3670">
-        <!-- everything else (landscape phones, reduced motion, no script): the same 9:16 picture, shown whole -->
-        <img class="pan-img" src="assets/img/hero-phone-1440.webp"
-             srcset="assets/img/hero-phone-960.webp 960w, assets/img/hero-phone-1440.webp 1440w, assets/img/hero-phone-2048.webp 2048w"
-             sizes="(orientation: landscape) 57vh, 100vw"
-             width="2048" height="3670" fetchpriority="high" decoding="async"
-             alt="Avero, a twenty-floor tower with curved balconies and timber slats, rising above palms on Church Road. Artist’s impression.">
-      </picture>
-    </div>
-
-    <!-- lazy: the sheet is display:none outside sheet mode, so phones never fetch these -->
-    <div class="sheet">
-      <img class="sheet-sketch" src="assets/img/sheet-sketch.webp"
-           srcset="assets/img/sheet-sketch-640.webp 640w, assets/img/sheet-sketch.webp 1116w"
-           sizes="min(40vw, calc((100vh - 152px) * 0.5625))"
-           width="1116" height="1984" loading="lazy" fetchpriority="high" decoding="async"
-           alt="Avero drawn in pencil as an architect’s elevation on white paper.">
-      <img class="sheet-photo" src="assets/img/sheet-photo.webp"
-           srcset="assets/img/sheet-photo-640.webp 640w, assets/img/sheet-photo.webp 1116w"
-           sizes="min(40vw, calc((100vh - 152px) * 0.5625))"
-           width="1116" height="1984" loading="lazy" decoding="async"
-           alt="Avero, a twenty-floor tower with curved balconies and timber slats, rising above palms on Church Road. Artist’s impression.">
-      <span class="sheet-line" aria-hidden="true"></span>
-      <video class="scrub" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-    </div>
-
-    <div class="bands">
-      <div class="band b-rise" data-a="0" data-b="0.22">
-        <h1 class="hero-title" data-split>Live true.</h1>
-        <p class="band-sub">Studios, apartments and double-height duplexes on a quiet, gated road in Westlands, Nairobi.</p>
+    <!-- the scroll fades .hero-bg out; the load fades .hero-pics in; the scroll fades .hero-night in over the day picture -->
+    <div class="hero-bg">
+      <div class="hero-pics">
+        <img class="hero-day" src="assets/img/hero-golden-1920.webp"
+             srcset="assets/img/hero-golden-1280.webp 1280w, assets/img/hero-golden-1920.webp 1920w, assets/img/hero-golden-2560.webp 2560w, assets/img/hero-golden-3840.webp 3840w"
+             sizes="(max-aspect-ratio: 179/100) 179vh, 100vw" width="3840" height="2144" fetchpriority="high" decoding="async"
+             alt="Avero at golden hour: a twenty-floor tower with curved balconies and timber slats above palms and a quiet street in Westlands. Artist’s impression.">
+        <!-- the same view at night (OpenArt render from the golden-hour picture, gate sign corrected by hand); motion.js loads it after the page -->
+        <img class="hero-night" data-src="assets/img/hero-night-1920.webp"
+             data-srcset="assets/img/hero-night-1280.webp 1280w, assets/img/hero-night-1920.webp 1920w, assets/img/hero-night-2560.webp 2560w, assets/img/hero-night-3840.webp 3840w"
+             sizes="(max-aspect-ratio: 179/100) 179vh, 100vw" width="3840" height="2144" decoding="async" alt="" aria-hidden="true">
       </div>
-      <div class="band b-drop" data-a="0.27" data-b="0.48" data-ramp="0.05">
-        <p class="band-big">
-          <span class="line" data-split>Every size measured.</span>
-          <span class="line" data-split>Every finish named.</span>
-        </p>
-      </div>
-      <div class="band b-blur" data-a="0.53" data-b="0.73" data-ramp="0.04">
-        <div class="blur-pair">
-          <p class="band-mid soft" aria-hidden="true">Some buildings promise. This one is built to be exactly what it says.</p>
-          <p class="band-mid sharp">Some buildings promise. This one is built to be exactly what it says.</p>
-        </div>
-        <p class="band-sub">From Zain Properties, who have finished what they started five times over.</p>
-      </div>
-      <div class="band b-settle" data-a="0.79" data-b="1" data-ramp="0.05">
-        <h2 class="band-big settle-title" data-split>Come home to Church Road.</h2>
-        <p class="band-sub settle-sub">272 homes, from a <span class="dim">36&nbsp;m²</span> studio to a <span class="dim">165&nbsp;m²</span> family duplex. Handover in June 2029.</p>
-        <div class="btn-row settle-cta">
-          <a class="btn btn-accent" href="#visit">Book a visit</a>
-          <a class="btn-text" href="#homes">Find your home</a>
-        </div>
-      </div>
+      <div class="hero-shade"></div>
     </div>
-
-    <div class="hero-static">
-      <h1 class="hero-static-title">Live true.</h1>
-      <p class="band-sub">Studios, apartments and double-height duplexes on a quiet, gated road in Westlands, Nairobi. Handover in June 2029.</p>
-      <div class="btn-row">
-        <a class="btn btn-accent" href="#visit">Book a visit</a>
-        <a class="btn-text" href="#homes">Find your home</a>
-      </div>
+    <div class="hero-copy">
+      <h1 class="hero-title">Live true.</h1>
     </div>
-
-    <div class="cue" aria-hidden="true">
-      <svg class="ring" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="126" style="stroke-dashoffset:var(--ld,126)"/></svg>
-      <span>Scroll to build the tower</span>
-    </div>
+    <p class="hero-mark" aria-hidden="true">AVERO</p>
   </div>
 </section>
 
 <!-- AT A GLANCE -->
+<!-- (the pinned "story" section that followed the hero was removed at the user's request on 2026-12-15; its CSS and motion code are inert) -->
 <section class="glance" id="glance" aria-labelledby="glance-title">
-  <div class="wrap glance-grid">
-    <div class="glance-copy">
-      <h2 id="glance-title" class="h2">Twenty floors of homes, and a rooftop made for living.</h2>
-      <p class="lede">Avero rises above a ground floor of shops on Church Road, off Rhapta Road. Studios, one and two bedrooms, lofts and double-height duplexes, all finished to one standard and handed over in June 2029.</p>
-    </div>
+  <!-- the building in six numbers, set on the crown of the tower (the hero photo, cropped; artist’s impression) -->
+  <div class="wrap">
+    <h2 id="glance-title" class="h2" data-reveal="words">Twenty floors of homes, and a rooftop made for living.</h2>
+  </div>
+  <div class="glance-band">
+    <picture>
+      <source media="(max-width: 600px)" srcset="assets/img/glance-crown-800.webp" width="800" height="800">
+      <img class="glance-img" src="assets/img/glance-crown-1280.webp" srcset="assets/img/glance-crown-1280.webp 1280w, assets/img/glance-crown-2048.webp 2048w" sizes="100vw" width="2048" height="1000" loading="lazy" decoding="async" alt="The top of the Avero tower: curved balconies and planted rooftop terraces against the sky. Artist’s impression.">
+    </picture>
+    <div class="wrap glance-stats">
     <dl class="stats">
       <div class="stat reveal" style="--i:0"><dt>Homes</dt><dd><span data-count="272">272</span></dd></div>
       <div class="stat reveal" style="--i:1"><dt>Home types</dt><dd><span data-count="8">8</span></dd></div>
@@ -186,10 +137,48 @@
       <div class="stat reveal" style="--i:4"><dt>Rooftop for residents</dt><dd><span data-count="422">422</span><small>&nbsp;m²</small></dd></div>
       <div class="stat reveal" style="--i:5"><dt>Handover</dt><dd>June 2029</dd></div>
     </dl>
+    </div>
   </div>
 </section>
 
-<!-- CHAPTER I: TRUE NORTH -->
+<!-- CHAPTER I: BUILT TRUE (moved above True North at the user's request, 2026-12-15) -->
+<section class="building" id="building" aria-labelledby="built-title" data-chapter="Built True">
+  <!-- the banner turns from the dark foot of the at-a-glance picture above into the night sky of the tower picture below it (site.css, .banner-panel-night) -->
+  <div class="banner-panel banner-panel-solo banner-panel-night">
+    <div class="wrap banner-grid">
+      <div>
+        <h2 id="built-title" class="h1" data-reveal="words">Every line, plumb. Every promise, kept.</h2>
+      </div>
+      <p class="lede">Designed by Design Assembly Architects.</p>
+    </div>
+  </div>
+
+  <!-- THE TOWER, LEVEL BY LEVEL: the night render with each level traced on it. Point at the tower, or use the level numbers
+       beside it, and that level lights up with what is on it (assets/tower.js). Home counts and
+       prices come from assets/availability-data.js. Without scripts, the list below is shown instead. -->
+  <div class="tw" id="levels">
+    <div class="tw-view">
+      <div class="tw-box">
+        <img class="tw-img" src="assets/img/hero-night-1920.webp" srcset="assets/img/hero-night-1280.webp 1280w, assets/img/hero-night-1920.webp 1920w, assets/img/hero-night-2560.webp 2560w, assets/img/hero-night-3840.webp 3840w"
+             sizes="(max-aspect-ratio: 179/100) 179vh, 100vw" width="3840" height="2144" loading="lazy" decoding="async"
+             alt="Avero at night, lit floor by floor above the palms. Artist’s impression.">
+      </div>
+    </div>
+    <div class="tw-panel">
+      <h3 class="h3 tw-title">The building, floor by floor.</h3>
+      <p class="tw-help">Choose a level on the tower to see what is on it.</p>
+      <ol class="tw-list" aria-label="The building, from the rooftop down">
+        <li><strong>Rooftop</strong> 422&nbsp;m² of pool, gym, sauna and padel</li>
+        <li><strong>Floors 13–20</strong> 80 duplexes on four double-height levels</li>
+        <li><strong>Floors 1–12</strong> 192 apartments</li>
+        <li><strong>Mezzanines and basements</strong> Parking</li>
+        <li><strong>Ground floor</strong> Drop-off court, reception and three shops</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- CHAPTER II: TRUE NORTH -->
 <section class="location dark" id="location" aria-labelledby="loc-title" data-chapter="True North">
   <div class="wrap loc-head">
     <h2 id="loc-title" class="h2">A quieter Westlands, behind its own barrier.</h2>
@@ -286,38 +275,69 @@
   </div>
 </section>
 
-<!-- CHAPTER II: BUILT TRUE -->
-<section class="building" id="building" aria-labelledby="built-title" data-chapter="Built True">
-  <div class="banner-panel banner-panel-solo">
-    <div class="wrap banner-grid">
-      <div>
-        <h2 id="built-title" class="h1">Every line, plumb. Every promise, kept.</h2>
-      </div>
-      <p class="lede">Designed by Design Assembly Architects. Twelve floors of apartments, four double-height duplex levels above them, and a rooftop for everyone who lives here.</p>
+<!-- OUR RESIDENCES: three groups of homes over full-bleed pictures of their interiors.
+     EDIT HERE: this block is the one place for the names, pictures and links.
+     - a group:   <li class="residences__cat" data-img="…">  data-img is the picture shown for the group
+     - a type:    <a class="residences__type" href="#availability" data-show="…" data-slug="…" data-img="…">
+                  data-show must match the type's name in the availability plan; data-slug is used in shared
+                  links such as ?type=1-bed-duplex; data-img names the picture below
+     - a picture: <img data-img="…"> in .residences__media, one per type
+     Motion (site.js, "our residences"): on wide screens the words meet as the section arrives, then part
+     while the groups rise between them. Phones, reduced motion and no script get the same content laid out still. -->
+<section class="residences" id="residences" aria-labelledby="residences-title">
+  <div class="residences__stage">
+    <div class="residences__media">
+      <img class="is-on" data-img="1-bed" src="assets/img/apartments/1-bed-1280.webp" srcset="assets/img/apartments/1-bed-1280.webp 1280w, assets/img/apartments/1-bed-2400.webp 2400w" sizes="max(100vw, 178vh)" width="2400" height="1350" loading="lazy" decoding="async" alt="Avero one-bedroom apartment: an open living room and kitchen with a curved wall of floor-to-ceiling glass onto the balcony and the bedroom beyond. Artist’s impression.">
+      <img data-img="studio" src="assets/img/apartments/studio-1280.webp" srcset="assets/img/apartments/studio-1280.webp 1280w, assets/img/apartments/studio-2400.webp 2400w" sizes="max(100vw, 178vh)" width="2400" height="1350" loading="lazy" decoding="async" aria-hidden="true" alt="Avero studio apartment: the bed and a desk beside a full-height sliding door to a planted balcony, with a kitchenette along one wall. Artist’s impression.">
+      <img data-img="mini-1-bed" src="assets/img/apartments/mini-1-bed-1280.webp" srcset="assets/img/apartments/mini-1-bed-1280.webp 1280w, assets/img/apartments/mini-1-bed-2400.webp 2400w" sizes="max(100vw, 178vh)" width="2400" height="1350" loading="lazy" decoding="async" aria-hidden="true" alt="Avero mini one-bedroom apartment: a compact kitchen and living room opening onto a balcony, with the bedroom through a door on the right. Artist’s impression.">
+      <img data-img="loft" src="assets/img/apartments/loft-1280.webp" srcset="assets/img/apartments/loft-1280.webp 1280w, assets/img/apartments/loft-2400.webp 2400w" sizes="max(100vw, 178vh)" width="2400" height="1350" loading="lazy" decoding="async" aria-hidden="true" alt="Avero loft apartment: a double-height living room with tall windows and an open oak stair up to a sleeping gallery. Artist’s impression.">
+      <img data-img="1-bed-duplex" src="assets/img/apartments/1-bed-duplex-1280.webp" srcset="assets/img/apartments/1-bed-duplex-1280.webp 1280w, assets/img/apartments/1-bed-duplex-2400.webp 2400w" sizes="max(100vw, 178vh)" width="2400" height="1350" loading="lazy" decoding="async" aria-hidden="true" alt="Avero one-bedroom duplex: a double-height living room facing tree-tops, with the bedroom on a glass-fronted gallery above the kitchen. Artist’s impression.">
+      <img data-img="2-bed" src="assets/img/apartments/2-bed-1280.webp" srcset="assets/img/apartments/2-bed-1280.webp 1280w, assets/img/apartments/2-bed-2400.webp 2400w" sizes="max(100vw, 178vh)" width="2400" height="1350" loading="lazy" decoding="async" aria-hidden="true" alt="Avero two-bedroom apartment: a wide living and dining room behind curved glass, opening onto a planted corner balcony. Artist’s impression.">
+      <img data-img="2-bed-duplex" src="assets/img/apartments/2-bed-duplex-1280.webp" srcset="assets/img/apartments/2-bed-duplex-1280.webp 1280w, assets/img/apartments/2-bed-duplex-2400.webp 2400w" sizes="max(100vw, 178vh)" width="2400" height="1350" loading="lazy" decoding="async" aria-hidden="true" alt="Avero two-bedroom duplex: a dining table for six under a double-height ceiling, with the living room, kitchen and a stair up to the bedroom gallery. Artist’s impression.">
+      <img data-img="3-bed-duplex" src="assets/img/apartments/3-bed-duplex-1280.webp" srcset="assets/img/apartments/3-bed-duplex-1280.webp 1280w, assets/img/apartments/3-bed-duplex-2400.webp 2400w" sizes="max(100vw, 178vh)" width="2400" height="1350" loading="lazy" decoding="async" aria-hidden="true" alt="Avero three-bedroom duplex: a double-height living room on the tower’s curved corner, with a stair up to the bedroom gallery and the dining room and kitchen beyond. Artist’s impression.">
     </div>
-  </div>
 
-  <div class="wrap build-grid">
-    <div class="stack-wrap">
-      <h3 class="h3">The building, floor by floor.</h3>
-      <ol class="stack reveal-stack" aria-label="The building, from the rooftop down">
-        <li class="lvl lvl-roof"><span class="slab" aria-hidden="true"></span><strong>Rooftop</strong><span>Pool, gym, sauna, fire-pit lounge and a padel court. 422&nbsp;m²</span></li>
-        <li class="lvl lvl-duplex"><span class="slab" aria-hidden="true"></span><strong>Floors 13–20</strong><span>Four double-height duplex levels. 80 duplexes</span></li>
-        <li class="lvl lvl-apts"><span class="slab" aria-hidden="true"></span><strong>Floors 1–12</strong><span>192 apartments. Typical floor 1,231&nbsp;m²</span></li>
-        <li class="lvl lvl-mezz"><span class="slab" aria-hidden="true"></span><strong>Mezzanines</strong><span>Secure parking</span></li>
-        <li class="lvl lvl-ground"><span class="slab" aria-hidden="true"></span><strong>Ground floor</strong><span>Lobby, co-working lounge, café, mini-mart, pharmacy</span></li>
-        <li class="lvl lvl-base"><span class="slab" aria-hidden="true"></span><strong>Basements</strong><span>Secure parking</span></li>
-      </ol>
-    </div>
-    <div class="arrival">
-      <h3 class="h3">Arrive, don’t just park.</h3>
-      <p class="body">A landscaped drop-off court, a reception desk, a co-working lounge and three shops, so coffee, groceries and a pharmacy are a lift ride away.</p>
-      <ul class="trio">
-        <li><strong>Drop-off court</strong><span>Landscaped and covered</span></li>
-        <li><strong>Reception</strong><span>Lobby, lifts and co-working</span></li>
-        <li><strong>Three shops</strong><span>Café, mini-mart, pharmacy</span></li>
+    <div class="residences__content">
+      <h2 class="sr-only" id="residences-title">Our Residences</h2>
+      <p class="residences__title" aria-hidden="true"><span class="residences__word residences__word--l">Our</span> <span class="residences__word residences__word--r">Residences</span></p>
+
+      <ul class="residences__cats">
+        <li class="residences__cat is-open" data-img="1-bed">
+          <h3><button class="residences__cat-btn" type="button" aria-expanded="true" aria-controls="res-types-1">One Bedroom</button></h3>
+          <div class="residences__panel" id="res-types-1">
+            <ul class="residences__types">
+              <li><a class="residences__type" href="#availability" data-show="Studio" data-slug="studio" data-img="studio">Studio</a></li>
+              <li><a class="residences__type" href="#availability" data-show="Mini 1 Bed" data-slug="mini-1-bed" data-img="mini-1-bed">Mini 1 Bed</a></li>
+              <li><a class="residences__type" href="#availability" data-show="1 Bed" data-slug="1-bed" data-img="1-bed">1 Bed</a></li>
+              <li><a class="residences__type" href="#availability" data-show="Loft" data-slug="loft" data-img="loft">Loft</a></li>
+              <li><a class="residences__type" href="#availability" data-show="1 Bed Duplex" data-slug="1-bed-duplex" data-img="1-bed-duplex">1 Bed Duplex</a></li>
+            </ul>
+          </div>
+        </li>
+        <li class="residences__cat" data-img="2-bed">
+          <h3><button class="residences__cat-btn" type="button" aria-expanded="false" aria-controls="res-types-2">Two Bedroom</button></h3>
+          <div class="residences__panel" id="res-types-2">
+            <ul class="residences__types">
+              <li><a class="residences__type" href="#availability" data-show="2 Bed" data-slug="2-bed" data-img="2-bed">2 Bed</a></li>
+              <li><a class="residences__type" href="#availability" data-show="2 Bed Duplex" data-slug="2-bed-duplex" data-img="2-bed-duplex">2 Bed Duplex</a></li>
+            </ul>
+          </div>
+        </li>
+        <li class="residences__cat" data-img="3-bed-duplex">
+          <h3><button class="residences__cat-btn" type="button" aria-expanded="false" aria-controls="res-types-3">Three Bedroom</button></h3>
+          <div class="residences__panel" id="res-types-3">
+            <ul class="residences__types">
+              <li><a class="residences__type" href="#availability" data-show="3 Bed Duplex" data-slug="3-bed-duplex" data-img="3-bed-duplex">3 Bed Duplex</a></li>
+            </ul>
+          </div>
+        </li>
       </ul>
+
+      <div class="residences__foot">
+        <a class="residences__btn" href="#availability">View availability &amp; price</a>
+      </div>
     </div>
+    <p class="residences__note">Artist’s impression.</p>
   </div>
 </section>
 
@@ -329,7 +349,7 @@
       <div>
         <h2 id="homes-title" class="h1">Eight ways to live true.</h2>
       </div>
-      <p class="lede">Studios, one and two bedrooms, lofts and double-height duplexes. Every size measured, every room named. Pick the one that fits your life, or your portfolio.</p>
+      <p class="lede">Every size measured, every room named.</p>
     </div>
   </div>
 
@@ -356,40 +376,40 @@
         </div>
         <ul class="types">
           <li class="type" data-for="solo invest" data-type="Studio">
+            <img class="type-pic" src="assets/img/apartments/studio-640.webp" width="640" height="360" loading="lazy" decoding="async" alt="The studio: bed, desk and kitchenette beside a sliding door to the balcony. Artist’s impression.">
             <div class="type-name">Studio</div>
             <div class="type-size">36&nbsp;m²<span>388 sq ft</span></div>
             <div class="type-rooms">1 bath</div>
-            <p>Sleep, cook, work and unwind in one well-planned room, opening onto its own terrace.</p>
             <div class="type-deal">
               <p class="type-price"><span class="from">From</span> <span class="kes">KES 4,140,000</span> <span class="usd">USD 31,846</span></p>
               <a class="type-avail" href="#availability" data-show="Studio">35 of 48 available<span class="sr-only">: studios</span></a>
             </div>
           </li>
           <li class="type" data-for="solo invest" data-type="Mini 1 Bed">
+            <img class="type-pic" src="assets/img/apartments/mini-1-bed-640.webp" width="640" height="360" loading="lazy" decoding="async" alt="The mini 1 bed: kitchen and living room, with the bedroom through a door. Artist’s impression.">
             <div class="type-name">Mini 1 Bed</div>
             <div class="type-size">40&nbsp;m²<span>431 sq ft</span></div>
             <div class="type-rooms">1 bed, 1 bath</div>
-            <p>A door of its own: a separate bedroom, in a home just 4&nbsp;m² bigger than a studio.</p>
             <div class="type-deal">
               <p class="type-price"><span class="from">From</span> <span class="kes">KES 5,000,000</span> <span class="usd">USD 38,462</span></p>
               <a class="type-avail" href="#availability" data-show="Mini 1 Bed">14 of 24 available<span class="sr-only">: mini 1 beds</span></a>
             </div>
           </li>
           <li class="type" data-for="couple invest" data-type="1 Bed">
+            <img class="type-pic" src="assets/img/apartments/1-bed-640.webp" width="640" height="360" loading="lazy" decoding="async" alt="The 1 bed: open living room and kitchen behind curved glass. Artist’s impression.">
             <div class="type-name">1 Bed</div>
             <div class="type-size">56–64&nbsp;m²<span>603–689 sq ft</span></div>
             <div class="type-rooms">1 bed, 1 bath</div>
-            <p>A proper bedroom, a separate living space and a terrace for the morning coffee.</p>
             <div class="type-deal">
               <p class="type-price"><span class="from">From</span> <span class="kes">KES 7,000,000</span> <span class="usd">USD 53,846</span></p>
               <a class="type-avail" href="#availability" data-show="1 Bed">65 of 72 available<span class="sr-only">: 1 beds</span></a>
             </div>
           </li>
           <li class="type" data-for="family" data-type="2 Bed">
+            <img class="type-pic" src="assets/img/apartments/2-bed-640.webp" width="640" height="360" loading="lazy" decoding="async" alt="The 2 bed: living and dining room opening onto a corner balcony. Artist’s impression.">
             <div class="type-name">2 Bed</div>
             <div class="type-size">95–125&nbsp;m²<span>1,023–1,346 sq ft</span></div>
             <div class="type-rooms">2 bed, 2 bath</div>
-            <p>Room for a family or a home office. The corner homes get two sides of glass and two views.</p>
             <div class="type-deal">
               <p class="type-price"><span class="from">From</span> <span class="kes">KES 11,875,000</span> <span class="usd">USD 91,346</span></p>
               <a class="type-avail" href="#availability" data-show="2 Bed">45 of 48 available<span class="sr-only">: 2 beds</span></a>
@@ -404,40 +424,40 @@
         </div>
         <ul class="types">
           <li class="type" data-for="solo couple" data-type="Loft">
+            <img class="type-pic" src="assets/img/apartments/loft-640.webp" width="640" height="360" loading="lazy" decoding="async" alt="The loft: double-height living room with an open stair to the sleeping gallery. Artist’s impression.">
             <div class="type-name">Loft</div>
             <div class="type-size">58&nbsp;m²<span>624 sq ft</span></div>
             <div class="type-rooms">1 bed, 1 bath, two levels</div>
-            <p>Living below, sleeping above, light through both.</p>
             <div class="type-deal">
               <p class="type-price"><span class="from">From</span> <span class="kes">KES 8,990,000</span> <span class="usd">USD 69,154</span></p>
               <a class="type-avail" href="#availability" data-show="Loft">11 of 16 available<span class="sr-only">: lofts</span></a>
             </div>
           </li>
           <li class="type" data-for="couple" data-type="1 Bed Duplex">
+            <img class="type-pic" src="assets/img/apartments/1-bed-duplex-640.webp" width="640" height="360" loading="lazy" decoding="async" alt="The 1 bed duplex: double-height living room with the bedroom on a gallery above. Artist’s impression.">
             <div class="type-name">1 Bed Duplex</div>
             <div class="type-size">60–90&nbsp;m²<span>646–969 sq ft</span></div>
             <div class="type-rooms">1 bed, 1 bath, two levels</div>
-            <p>Like a house, thirteen floors up: the bedroom upstairs, away from the living room.</p>
             <div class="type-deal">
               <p class="type-price"><span class="from">From</span> <span class="kes">KES 9,300,000</span> <span class="usd">USD 71,538</span></p>
               <a class="type-avail" href="#availability" data-show="1 Bed Duplex">33 of 48 available<span class="sr-only">: 1 bed duplexes</span></a>
             </div>
           </li>
           <li class="type" data-for="family" data-type="2 Bed Duplex">
+            <img class="type-pic" src="assets/img/apartments/2-bed-duplex-640.webp" width="640" height="360" loading="lazy" decoding="async" alt="The 2 bed duplex: dining table under a double-height ceiling, stair to the bedrooms. Artist’s impression.">
             <div class="type-name">2 Bed Duplex</div>
             <div class="type-size">135&nbsp;m²<span>1,453 sq ft</span></div>
             <div class="type-rooms">2 bed, 2 bath, two levels</div>
-            <p>Two floors, two bedrooms, and one living room that rises through both.</p>
             <div class="type-deal">
               <p class="type-price"><span class="from">From</span> <span class="kes">KES 20,250,000</span> <span class="usd">USD 155,769</span></p>
               <a class="type-avail" href="#availability" data-show="2 Bed Duplex">5 of 8 available<span class="sr-only">: 2 bed duplexes</span></a>
             </div>
           </li>
           <li class="type" data-for="family" data-type="3 Bed Duplex">
+            <img class="type-pic" src="assets/img/apartments/3-bed-duplex-640.webp" width="640" height="360" loading="lazy" decoding="async" alt="The 3 bed duplex: double-height living room on the curved corner. Artist’s impression.">
             <div class="type-name">3 Bed Duplex</div>
             <div class="type-size">165&nbsp;m²<span>1,776 sq ft</span></div>
             <div class="type-rooms">3 bed, 3 bath, two levels</div>
-            <p>The flagship. A double-height living room on the city front, three bedrooms and Westlands at your feet.</p>
             <div class="type-deal">
               <p class="type-price"><span class="from">From</span> <span class="kes">KES 24,750,000</span> <span class="usd">USD 190,385</span></p>
               <a class="type-avail" href="#availability" data-show="3 Bed Duplex">4 of 8 available<span class="sr-only">: 3 bed duplexes</span></a>
@@ -512,7 +532,7 @@
   </div>
 
   <!-- every home, filtered by the controls above -->
-  <div class="wrap avail" id="homes-list">
+  <div class="wrap avail" id="homes-list" hidden>
     <div class="avail-head">
       <h3 class="h2" id="avail-title">Every home, with its price.</h3>
       <p class="lede">The homes you picked above, priced in Kenya shillings with US dollars beside them. <a href="#availability">Change the floor or type</a>.</p>
@@ -533,48 +553,122 @@
 
 <!-- INTERIORS -->
 <section class="finishes" id="finishes" aria-labelledby="fin-title">
-  <div class="wrap fin-grid">
-    <div class="fin-copy">
-      <h2 id="fin-title" class="h2">Every finish, named.</h2>
-      <p class="lede">No surprises at handover. Here is the planned finish list for every home.</p>
+  <div class="wrap finishes__head">
+    <h2 id="fin-title" class="h2">Every finish, named.</h2>
+    <p class="lede">No surprises at handover.</p>
+  </div>
+  <!-- FINISHES SLIDER. EDIT HERE: this block is the one place for the six finishes.
+       Each slide: data-side="right" puts the picture on the right of its text card ("left" the other way),
+       data-tone="dark" gives the brand-teal card with light text ("light" the white card with dark text).
+       The picture's focus point is --pos on the <img> (where the crop centres on narrow cards).
+       Without script, or with reduced motion, the slides simply stack: card and picture side by side.
+       With script, site.js ("finishes slider") pins the stage and moves one shared picture card between the columns. -->
+  <div class="finishes__stage">
+    <div class="finishes__track">
+      <article class="finishes__slide" data-side="right" data-tone="dark">
+        <div class="finishes__card">
+          <div class="finishes__top">
+            <p class="finishes__eyebrow">Floors</p>
+            <h3 class="finishes__title"><span class="line-mask"><span class="line">Underfoot,</span></span> <span class="line-mask"><span class="line">every room</span></span> <span class="line-mask"><span class="line">considered.</span></span></h3>
+          </div>
+          <div class="finishes__bottom">
+            <p class="finishes__count" aria-hidden="true"><span>01</span><span>06</span></p>
+            <p class="finishes__copy">Porcelain in living and wet areas, timber-look in bedrooms.</p>
+          </div>
+        </div>
+        <figure class="finishes__pic"><img src="assets/img/finishes/floors-1200.webp" srcset="assets/img/finishes/floors-1200.webp 1200w, assets/img/finishes/floors-2000.webp 2000w" sizes="(min-width: 1024px) 50vw, 100vw" width="2000" height="1125" loading="lazy" decoding="async" style="--pos:44% 50%" alt="A studio entrance where pale porcelain tiles meet the timber-look floor of the bedroom at a brass strip. Artist’s impression."></figure>
+      </article>
+      <article class="finishes__slide" data-side="left" data-tone="light">
+        <div class="finishes__card">
+          <div class="finishes__top">
+            <p class="finishes__eyebrow">Kitchens</p>
+            <h3 class="finishes__title"><span class="line-mask"><span class="line">Kitchens,</span></span> <span class="line-mask"><span class="line">clean-lined</span></span> <span class="line-mask"><span class="line">and calm.</span></span></h3>
+          </div>
+          <div class="finishes__bottom">
+            <p class="finishes__count" aria-hidden="true"><span>02</span><span>06</span></p>
+            <p class="finishes__copy">Handleless cabinets, stone-effect worktops, under-cabinet lights.</p>
+          </div>
+        </div>
+        <figure class="finishes__pic"><img src="assets/img/finishes/kitchens-1200.webp" srcset="assets/img/finishes/kitchens-1200.webp 1200w, assets/img/finishes/kitchens-2000.webp 2000w" sizes="(min-width: 1024px) 50vw, 100vw" width="2000" height="1125" loading="lazy" decoding="async" style="--pos:48% 50%" alt="A kitchen with handleless sage cabinets, a stone waterfall island and under-cabinet lights. Artist’s impression."></figure>
+      </article>
+      <article class="finishes__slide" data-side="right" data-tone="dark">
+        <div class="finishes__card">
+          <div class="finishes__top">
+            <p class="finishes__eyebrow">Glazing</p>
+            <h3 class="finishes__title"><span class="line-mask"><span class="line">Walls of</span></span> <span class="line-mask"><span class="line">light and</span></span> <span class="line-mask"><span class="line">view.</span></span></h3>
+          </div>
+          <div class="finishes__bottom">
+            <p class="finishes__count" aria-hidden="true"><span>03</span><span>06</span></p>
+            <p class="finishes__copy">Full-height aluminium glazing, glass balustrades.</p>
+          </div>
+        </div>
+        <figure class="finishes__pic"><img src="assets/img/finishes/glazing-1200.webp" srcset="assets/img/finishes/glazing-1200.webp 1200w, assets/img/finishes/glazing-2000.webp 2000w" sizes="(min-width: 1024px) 50vw, 100vw" width="2000" height="1125" loading="lazy" decoding="async" style="--pos:64% 50%" alt="A corner living room with curved full-height glazing and a glass balustrade over the trees. Artist’s impression."></figure>
+      </article>
+      <article class="finishes__slide" data-side="left" data-tone="light">
+        <div class="finishes__card">
+          <div class="finishes__top">
+            <p class="finishes__eyebrow">Lighting</p>
+            <h3 class="finishes__title"><span class="line-mask"><span class="line">Light,</span></span> <span class="line-mask"><span class="line">layered</span></span> <span class="line-mask"><span class="line">by design.</span></span></h3>
+          </div>
+          <div class="finishes__bottom">
+            <p class="finishes__count" aria-hidden="true"><span>04</span><span>06</span></p>
+            <p class="finishes__copy">Layered ceiling lighting.</p>
+          </div>
+        </div>
+        <figure class="finishes__pic"><img src="assets/img/finishes/lighting-1200.webp" srcset="assets/img/finishes/lighting-1200.webp 1200w, assets/img/finishes/lighting-2000.webp 2000w" sizes="(min-width: 1024px) 50vw, 100vw" width="2000" height="1125" loading="lazy" decoding="async" style="--pos:50% 50%" alt="A living and dining room at dusk, lit by a ceiling cove, downlights and a pendant. Artist’s impression."></figure>
+      </article>
+      <article class="finishes__slide" data-side="right" data-tone="dark">
+        <div class="finishes__card">
+          <div class="finishes__top">
+            <p class="finishes__eyebrow">Bathrooms</p>
+            <h3 class="finishes__title"><span class="line-mask"><span class="line">Bathrooms</span></span> <span class="line-mask"><span class="line">with a quieter</span></span> <span class="line-mask"><span class="line">finish.</span></span></h3>
+          </div>
+          <div class="finishes__bottom">
+            <p class="finishes__count" aria-hidden="true"><span>05</span><span>06</span></p>
+            <p class="finishes__copy">Wall-hung vanities, framed glass showers, matte-black fittings.</p>
+          </div>
+        </div>
+        <figure class="finishes__pic"><img src="assets/img/finishes/bathrooms-1200.webp" srcset="assets/img/finishes/bathrooms-1200.webp 1200w, assets/img/finishes/bathrooms-2000.webp 2000w" sizes="(min-width: 1024px) 50vw, 100vw" width="2000" height="1125" loading="lazy" decoding="async" style="--pos:46% 50%" alt="A bathroom with a wall-hung oak vanity, matte-black taps and a glass shower screen. Artist’s impression."></figure>
+      </article>
+      <article class="finishes__slide" data-side="left" data-tone="light">
+        <div class="finishes__card">
+          <div class="finishes__top">
+            <p class="finishes__eyebrow">Wardrobes</p>
+            <h3 class="finishes__title"><span class="line-mask"><span class="line">Fitted,</span></span> <span class="line-mask"><span class="line">and softly</span></span> <span class="line-mask"><span class="line">lit.</span></span></h3>
+          </div>
+          <div class="finishes__bottom">
+            <p class="finishes__count" aria-hidden="true"><span>06</span><span>06</span></p>
+            <p class="finishes__copy">Fitted, with internal lighting.</p>
+          </div>
+        </div>
+        <figure class="finishes__pic"><img src="assets/img/finishes/wardrobes-1200.webp" srcset="assets/img/finishes/wardrobes-1200.webp 1200w, assets/img/finishes/wardrobes-2000.webp 2000w" sizes="(min-width: 1024px) 50vw, 100vw" width="2000" height="1125" loading="lazy" decoding="async" style="--pos:40% 50%" alt="A fitted oak wardrobe, its open doors showing shelves and rails lit from within. Artist’s impression."></figure>
+      </article>
     </div>
-    <dl class="spec">
-        <div><dt>Floors</dt><dd>Porcelain tiles in living and wet areas; timber-look floors in bedrooms</dd></div>
-        <div><dt>Kitchens</dt><dd>Handleless cabinets, stone-effect worktops, under-cabinet lighting</dd></div>
-        <div><dt>Bathrooms</dt><dd>Wall-hung vanities, framed glass shower screens, matte-black fittings</dd></div>
-        <div><dt>Glazing</dt><dd>Full-height aluminium glazing and glass balustrades</dd></div>
-        <div><dt>Wardrobes</dt><dd>Fitted, with internal lighting</dd></div>
-        <div><dt>Lighting</dt><dd>Layered ceiling lighting</dd></div>
-    </dl>
   </div>
-  <div class="wrap double">
-    <p class="double-title">Living rooms two floors high.</p>
-    <p class="body">Every duplex living room rises through both floors, with the bedrooms on a level of their own.</p>
-  </div>
+  <p class="wrap finishes__note">Artist’s impressions.</p>
+  <figure class="double">
+    <img src="assets/img/apartments/2-bed-duplex-1280.webp" srcset="assets/img/apartments/2-bed-duplex-1280.webp 1280w, assets/img/apartments/2-bed-duplex-2400.webp 2400w" sizes="100vw" width="2400" height="1350" loading="lazy" decoding="async" alt="A 2 bed duplex: the living room rises through both floors, with the bedroom gallery above. Artist’s impression.">
+    <figcaption class="wrap">
+      <p class="double-title">Living rooms two floors high.</p>
+      <p>In every duplex.</p>
+    </figcaption>
+  </figure>
 </section>
 
 <!-- CHAPTER IV: TRUE HEIGHTS -->
-<section class="rooftop dark" id="rooftop" aria-labelledby="roof-title" data-chapter="True Heights">
-  <div class="wrap roof-head">
-    <div>
-      <h2 id="roof-title" class="h1">Your evenings, at the top of Westlands.</h2>
-    </div>
-    <p class="lede">Swim, train, recover and unwind on a rooftop that belongs to the people who live here: an infinity pool, a padel court, a gym, a sauna and a fire-pit lounge.</p>
-  </div>
 
+<section class="rooftop dark" id="rooftop" aria-labelledby="roof-title" data-chapter="True Heights">
   <!-- the roof from above: the dark ground parts down the middle, then scrolling carries you across the roof,
        from the padel court to the pool, while clouds drift past at their own speeds. Settings: ABOVE in site.js.
        Without script, or with reduced motion, it is one still picture with its names on it. -->
-  <!-- parked 2026-12-14 until the phone tuning is done: a <template> is never shown and site.js skips it. Remove the template tags to bring it back. -->
-  <template id="above-parked">
   <div class="above" role="group" aria-labelledby="above-title">
     <div class="above-stage">
-      <h3 class="above-title" id="above-title">Above it all</h3>
+      <h2 class="above-title" id="above-title">Above it all</h2>
       <div class="above-view">
         <div class="above-frame">
           <picture>
             <source media="(max-width: 767px)" srcset="assets/img/above/rooftop-2000.webp 2000w, assets/img/above/rooftop-2800.webp 2800w" sizes="236vh">
-            <img class="above-img" src="assets/img/above/rooftop-2800.webp" srcset="assets/img/above/rooftop-2800.webp 2800w, assets/img/above/rooftop-3840.webp 3840w" sizes="236vh" width="3840" height="1630" loading="lazy" decoding="async" alt="The Avero rooftop seen from straight above: the glass-walled padel court, the fire-pit lounge in its garden, sun loungers and the long infinity pool, with Westlands’ trees far below. Artist’s impression.">
+            <img class="above-img" src="assets/img/above/rooftop-2800.webp" srcset="assets/img/above/rooftop-2800.webp 2800w, assets/img/above/rooftop-3840.webp 3840w" sizes="236vh" width="3840" height="1630" loading="lazy" decoding="async" alt="The Avero rooftop seen from straight above: the glass-walled padel court, the gym pavilion, the fire-pit lounge in its garden, sun loungers and the long infinity pool, with Westlands’ trees far below. Artist’s impression.">
           </picture>
         </div>
         <div class="above-clouds" aria-hidden="true">
@@ -586,6 +680,7 @@
         <ul class="above-pins" aria-hidden="true">
           <li style="--x:27%; --y:35%"><span>Padel court</span></li>
           <li style="--x:23.5%; --y:69%"><span>Fire-pit lounge</span></li>
+          <li style="--x:62%; --y:39%"><span>Gym</span></li>
           <li style="--x:58.5%; --y:67%"><span>Infinity pool</span></li>
           <li style="--x:85%; --y:47%"><span>Garden</span></li>
         </ul>
@@ -595,60 +690,64 @@
       <p class="above-note">Artist’s impression.</p>
     </div>
   </div>
-  </template>
 
-  <!-- rooftop slides: click the right half of the picture for the next space, the left half to go back; arrow keys and swipe work too -->
-  <div class="wrap slides" role="region" aria-roledescription="carousel" aria-label="Rooftop spaces">
-    <div class="slides-stage">
-      <figure class="slide is-on" role="group" aria-roledescription="slide" aria-label="1 of 5">
-        <img src="assets/img/roof/padel-1600.webp" srcset="assets/img/roof/padel-960.webp 960w, assets/img/roof/padel-1600.webp 1600w, assets/img/roof/padel-2400.webp 2400w" sizes="(min-width: 1700px) 1440px, 90vw" width="1600" height="900" loading="lazy" decoding="async" alt="Four friends mid-rally on a glass-walled padel court at the top of the tower, Westlands' trees and towers behind them at golden hour.">
-        <figcaption class="slide-cap">
-          <h3 class="slide-title">The padel court</h3>
-          <p>A full <span class="dim">10&nbsp;×&nbsp;20&nbsp;m</span> padel court on its own level above the rooftop, reached by its own stair. Play a match without leaving home.</p>
-        </figcaption>
-      </figure>
-      <figure class="slide" role="group" aria-roledescription="slide" aria-label="2 of 5">
-        <img src="assets/img/roof/pool-1600.webp" srcset="assets/img/roof/pool-960.webp 960w, assets/img/roof/pool-1600.webp 1600w, assets/img/roof/pool-2400.webp 2400w" sizes="(min-width: 1700px) 1440px, 90vw" width="1600" height="900" loading="lazy" decoding="async" alt="A woman swimming towards the glass edge of the rooftop infinity pool at sunset, loungers on the deck and a child at the shallow pool.">
-        <figcaption class="slide-cap">
-          <h3 class="slide-title">The infinity pool</h3>
-          <p>Swim towards the sunset, with Westlands spread out below the glass edge. A shallow pool beside it lets the little ones splash while you swim.</p>
-        </figcaption>
-      </figure>
-      <figure class="slide" role="group" aria-roledescription="slide" aria-label="3 of 5">
-        <img src="assets/img/roof/gym-1600.webp" srcset="assets/img/roof/gym-960.webp 960w, assets/img/roof/gym-1600.webp 1600w, assets/img/roof/gym-2400.webp 2400w" sizes="(min-width: 1700px) 1440px, 90vw" width="1600" height="900" loading="lazy" decoding="async" alt="Residents training in the rooftop gym in morning light: weights, a treadmill facing the view and a pilates reformer by the window.">
-        <figcaption class="slide-cap">
-          <h3 class="slide-title">The gym</h3>
-          <p>Train before work with Westlands waking up below. The gym has room for pilates, and a recovery room for afterwards.</p>
-        </figcaption>
-      </figure>
-      <figure class="slide" role="group" aria-roledescription="slide" aria-label="4 of 5">
-        <img src="assets/img/roof/sauna-1600.webp" srcset="assets/img/roof/sauna-960.webp 960w, assets/img/roof/sauna-1600.webp 1600w, assets/img/roof/sauna-2400.webp 2400w" sizes="(min-width: 1700px) 1440px, 90vw" width="1600" height="900" loading="lazy" decoding="async" alt="Two residents in towels relaxing on the timber benches of the rooftop sauna, the evening city through a wide window.">
-        <figcaption class="slide-cap">
-          <h3 class="slide-title">The sauna</h3>
-          <p>Unwind in the sauna or the steam room as the city lights come on.</p>
-        </figcaption>
-      </figure>
-      <figure class="slide" role="group" aria-roledescription="slide" aria-label="5 of 5">
-        <img src="assets/img/roof/firepit-1600.webp" srcset="assets/img/roof/firepit-960.webp 960w, assets/img/roof/firepit-1600.webp 1600w, assets/img/roof/firepit-2400.webp 2400w" sizes="(min-width: 1700px) 1440px, 90vw" width="1600" height="900" loading="lazy" decoding="async" alt="Friends and family sharing dinner around the rooftop fire pit at dusk, among palms and planting, the city lit up beyond the glass.">
-        <figcaption class="slide-cap">
-          <h3 class="slide-title">The fire-pit lounge</h3>
-          <p>Dinner outside, around the fire, with the garden all around you.</p>
-        </figcaption>
-      </figure>
-      <button class="slide-hit slide-prev" type="button" aria-label="Previous space" hidden><span class="slide-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
-      <button class="slide-hit slide-next" type="button" aria-label="Next space" hidden><span class="slide-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+  <div class="wrap roof-head">
+    <div>
+      <h2 id="roof-title" class="h1" data-reveal="words">Your evenings, at the top of Westlands.</h2>
     </div>
-    <div class="slides-foot">
-      <div class="slide-names" hidden>
-        <button type="button" aria-current="true">Padel court</button>
-        <button type="button" aria-current="false">Infinity pool</button>
-        <button type="button" aria-current="false">Gym</button>
-        <button type="button" aria-current="false">Sauna</button>
-        <button type="button" aria-current="false">Fire-pit lounge</button>
-      </div>
-      <p class="slides-note">Artist’s impressions.</p>
+    <p class="lede">Swim, train, recover and unwind on a rooftop that belongs to the people who live here: an infinity pool, a padel court, a gym, a sauna and a fire-pit lounge.</p>
+  </div>
+
+  <!-- THE ROOFTOP, ONE SPACE AT A TIME: the screen holds still while you scroll, and each space wipes up over the last,
+       its picture settling from a slight zoom as its name rises in (assets/motion.js, "rooftop slides").
+       Without script, or with reduced motion, the five spaces sit one under the other, each a screen tall.
+       --pos on each space is the part of its picture kept in view on narrow screens. -->
+  <div class="roofs" role="group" aria-labelledby="roofs-title" style="--n:5">
+    <h3 class="sr-only" id="roofs-title">On the roof</h3>
+    <div class="roofs__stage">
+      <p class="roofs__count" aria-hidden="true"><span><span class="roofs__now">01</span> / 05</span><span class="roofs__line"><span></span></span></p>
+      <article class="roofs__slide" aria-labelledby="roof-s1" style="--pos:50% 50%">
+        <div class="roofs__media"><img src="assets/img/roof/padel-1920.webp" srcset="assets/img/roof/padel-1280.webp 1280w, assets/img/roof/padel-1920.webp 1920w, assets/img/roof/padel-2560.webp 2560w, assets/img/roof/padel-3840.webp 3840w" sizes="100vw" width="3840" height="2144" loading="lazy" decoding="async" alt="Four friends mid-rally on the glass-walled rooftop padel court in late-afternoon sun, Westlands’ tree canopy and towers below the glass edge."></div>
+        <div class="roofs__shade"></div>
+        <div class="roofs__content">
+          <div><p class="roofs__chapeau">10 × 20 m, on its own level above the roof</p><h4 class="roofs__title" id="roof-s1">Padel court</h4></div>
+          <p class="roofs__text">A full court, reached by its own stair. Play a match without leaving home.</p>
+        </div>
+      </article>
+      <article class="roofs__slide" aria-labelledby="roof-s2" style="--pos:55% 50%">
+        <div class="roofs__media"><img src="assets/img/roof/pool-1600.webp" srcset="assets/img/roof/pool-960.webp 960w, assets/img/roof/pool-1600.webp 1600w, assets/img/roof/pool-2400.webp 2400w" sizes="100vw" width="1600" height="900" loading="lazy" decoding="async" alt="A woman swimming towards the glass edge of the rooftop infinity pool at sunset, loungers on the deck and a child at the shallow pool."></div>
+        <div class="roofs__shade"></div>
+        <div class="roofs__content">
+          <div><p class="roofs__chapeau">With a shallow pool beside it</p><h4 class="roofs__title" id="roof-s2">Infinity pool</h4></div>
+          <p class="roofs__text">Swim towards the sunset, with Westlands spread out below the glass edge.</p>
+        </div>
+      </article>
+      <article class="roofs__slide" aria-labelledby="roof-s3" style="--pos:60% 50%">
+        <div class="roofs__media"><img src="assets/img/roof/gym-1600.webp" srcset="assets/img/roof/gym-960.webp 960w, assets/img/roof/gym-1600.webp 1600w, assets/img/roof/gym-2400.webp 2400w" sizes="100vw" width="1600" height="900" loading="lazy" decoding="async" alt="Residents training in the rooftop gym in morning light: weights, a treadmill facing the view and a pilates reformer by the window."></div>
+        <div class="roofs__shade"></div>
+        <div class="roofs__content">
+          <div><p class="roofs__chapeau">With room for pilates and recovery</p><h4 class="roofs__title" id="roof-s3">Gym</h4></div>
+          <p class="roofs__text">Train before work with Westlands waking up below.</p>
+        </div>
+      </article>
+      <article class="roofs__slide" aria-labelledby="roof-s4" style="--pos:30% 50%">
+        <div class="roofs__media"><img src="assets/img/roof/sauna-1600.webp" srcset="assets/img/roof/sauna-960.webp 960w, assets/img/roof/sauna-1600.webp 1600w, assets/img/roof/sauna-2400.webp 2400w" sizes="100vw" width="1600" height="900" loading="lazy" decoding="async" alt="Two residents in towels relaxing on the timber benches of the rooftop sauna, the evening city through a wide window."></div>
+        <div class="roofs__shade"></div>
+        <div class="roofs__content">
+          <div><p class="roofs__chapeau">And a steam room</p><h4 class="roofs__title" id="roof-s4">Sauna</h4></div>
+          <p class="roofs__text">Unwind as the city lights come on.</p>
+        </div>
+      </article>
+      <article class="roofs__slide" aria-labelledby="roof-s5" style="--pos:76% 50%">
+        <div class="roofs__media"><img src="assets/img/roof/firepit-1920.webp" srcset="assets/img/roof/firepit-1280.webp 1280w, assets/img/roof/firepit-1920.webp 1920w, assets/img/roof/firepit-2560.webp 2560w, assets/img/roof/firepit-3840.webp 3840w" sizes="100vw" width="3840" height="2144" loading="lazy" decoding="async" alt="Family and friends sharing dinner around the rooftop fire pit at dusk, behind a glass edge, with the lights of Westlands far below."></div>
+        <div class="roofs__shade"></div>
+        <div class="roofs__content">
+          <div><p class="roofs__chapeau">In the roof garden</p><h4 class="roofs__title" id="roof-s5">Fire-pit lounge</h4></div>
+          <p class="roofs__text">Dinner outside, around the fire, with the garden all around you.</p>
+        </div>
+      </article>
+      <p class="roofs__note">Artist’s impressions.</p>
     </div>
-    <p class="sr-only" aria-live="polite" aria-atomic="true"></p>
   </div>
 
   <div class="wrap roof-more">
@@ -681,11 +780,35 @@
   </div>
 </section>
 
+<!-- PAYMENT PLAN: hidden until it is filled in. Write each step's share and milestone, set the brochure link,
+     then delete data-placeholder from the section (and add it to the menu if you like). -->
+<section class="payplan" id="payment-plan" aria-labelledby="payplan-title" data-placeholder>
+  <div class="wrap payplan__grid">
+    <figure class="payplan__fig">
+      <div class="payplan__pic" data-image-reveal="down" data-parallax="8"><img src="assets/img/apartments/2-bed-1280.webp" srcset="assets/img/apartments/2-bed-1280.webp 1280w, assets/img/apartments/2-bed-2400.webp 2400w" sizes="(min-width: 1024px) 40vw, 90vw" width="2400" height="1350" alt="" loading="lazy" decoding="async"></div>
+    </figure>
+    <div class="payplan__copy">
+      <h2 class="payplan__title" id="payplan-title" data-reveal="chars">Payment plan</h2>
+      <div class="payplan__steps">
+        <span class="payplan__line" aria-hidden="true"></span>
+        <ol>
+          <li class="payplan__step"><span class="payplan__pc">[PLACEHOLDER: %]</span><span class="payplan__label">[PLACEHOLDER: milestone]</span></li>
+          <li class="payplan__step"><span class="payplan__pc">[PLACEHOLDER: %]</span><span class="payplan__label">[PLACEHOLDER: milestone]</span></li>
+          <li class="payplan__step"><span class="payplan__pc">[PLACEHOLDER: %]</span><span class="payplan__label">[PLACEHOLDER: milestone]</span></li>
+          <li class="payplan__step"><span class="payplan__pc">[PLACEHOLDER: %]</span><span class="payplan__label">[PLACEHOLDER: milestone]</span></li>
+          <li class="payplan__step"><span class="payplan__pc">[PLACEHOLDER: %]</span><span class="payplan__label">[PLACEHOLDER: milestone]</span></li>
+        </ol>
+      </div>
+      <a class="pill pill--ghost" href="#">[PLACEHOLDER: Download brochure]</a>
+    </div>
+  </div>
+</section>
+
 <!-- CHAPTER V: TRUE TO ITS WORD -->
 <section class="developer" id="developer" aria-labelledby="dev-title" data-chapter="True to its Word">
   <div class="wrap dev-grid">
     <div class="dev-copy">
-      <h2 id="dev-title" class="h1">We have done this before. Five times.</h2>
+      <h2 id="dev-title" class="h1" data-reveal="words">We have done this before. Five times.</h2>
       <p class="lede">Zain Properties builds homes and hands them over. Five completed buildings in Nairobi, two more rising, and Avero the most ambitious of them. We say what we mean, plainly, and then we build it.</p>
       <dl class="dev-stats">
         <div><dt>Projects</dt><dd>7</dd></div>
@@ -712,7 +835,7 @@
 <section class="faq" id="faq" aria-labelledby="faq-title">
   <div class="wrap faq-grid">
     <div>
-      <h2 id="faq-title" class="h2">Questions buyers ask us.</h2>
+      <h2 id="faq-title" class="h2" data-reveal="words">Questions buyers ask us.</h2>
       <p class="body">Straight answers. If yours isn’t here, call or WhatsApp us on <a class="inline-tel" href="tel:+254143222111">+254&nbsp;143&nbsp;222&nbsp;111</a>.</p>
     </div>
     <div class="qa">
@@ -742,7 +865,7 @@
       </details>
       <details>
         <summary>What does a home cost, and can I pay in stages?</summary>
-        <p>Prices depend on the type of home, the floor and the view, and start at <span data-av="from-kes">KES 4,140,000</span> (about <span data-av="from-usd">USD 31,846</span>). Every home’s price and status is in the <a href="#homes-list">list of homes</a>. Ask about paying in stages when you book a visit.</p>
+        <p>Prices depend on the type of home, the floor and the view, and start at <span data-av="from-kes">KES 4,140,000</span> (about <span data-av="from-usd">USD 31,846</span>). Pick a home on the <a href="#availability">floor plan</a> for its price and status. Ask about paying in stages when you book a visit.</p>
       </details>
       <details>
         <summary>What will the service charge be?</summary>
@@ -752,11 +875,64 @@
   </div>
 </section>
 
-<!-- BOOK A VISIT: the one call to action -->
+<!-- LET'S TALK: the last word before the footer. A full-bleed photo of the tower under a dark veil,
+     a very large headline that opens WhatsApp, and the ways to reach the sales team.
+     Motion (site.js, "let's talk"): the photo drifts down as the section arrives, the headline slides up out of
+     its mask, the rest fades up one after another. Reduced motion or no script: everything simply shows. -->
+<section class="contact" id="contact" aria-labelledby="contact-title">
+  <div class="contact__bg" aria-hidden="true">
+    <picture>
+      <!-- phones: the tall photo of the tower; wider screens: a wide band of its balconies -->
+      <source media="(max-width: 767px)" srcset="assets/img/hero-phone-960.webp 960w, assets/img/hero-phone-1440.webp 1440w" sizes="100vw" width="960" height="1720">
+      <img class="contact__img" src="assets/img/contact-facade-2048.webp" srcset="assets/img/contact-facade-1280.webp 1280w, assets/img/contact-facade-2048.webp 2048w" sizes="100vw" width="2048" height="1300" alt="" loading="lazy" decoding="async">
+    </picture>
+  </div>
+  <div class="wrap contact__inner">
+    <p class="contact__eyebrow contact__up">Contact</p>
+    <!-- TO SWAP when there is a sales email: make this href="mailto:…", drop target and rel,
+         and change the aria-label to "Let's talk: email …". It opens WhatsApp for now. -->
+    <div class="contact__head">
+    <h2 class="contact__title" id="contact-title">
+      <a class="contact__talk" href="https://wa.me/254143222111?text=Hello%2C%20I%27d%20like%20to%20talk%20about%20a%20home%20at%20Avero." target="_blank" rel="noopener" aria-label="Let’s talk: message us on WhatsApp at +254 143 222 111 (opens in a new tab)">
+        <span class="contact__mask"><span class="contact__line"><span>Let’s <em>talk</em></span><svg class="contact__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 18 18 6M8.5 6H18v9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></span></span>
+      </a>
+    </h2>
+    <p class="contact__intro contact__up">Interested in a home at Avero? Tell us what you’re looking for and our sales team will get back to you personally.</p>
+    </div>
+
+    <div class="contact__grid">
+      <div class="contact__col contact__up">
+        <h3 class="contact__label">Sales enquiries</h3>
+        <p><a class="contact__link" href="tel:+254143222111">+254&nbsp;143&nbsp;222&nbsp;111</a></p>
+        <p><a class="contact__link" href="https://wa.me/254143222111" target="_blank" rel="noopener">WhatsApp us<span class="sr-only"> (opens in a new tab)</span></a></p>
+        <!-- TO FILL: the sales email. Put it here and remove hidden. -->
+        <p hidden><a class="contact__link" href="mailto:[EMAIL]">[EMAIL]</a></p>
+      </div>
+      <!-- TO FILL: the sales office address. Fill it in and remove hidden; the grid makes room for it by itself. -->
+      <div class="contact__col contact__up" hidden>
+        <h3 class="contact__label">Sales office</h3>
+        <address>[SALES OFFICE ADDRESS]<br>Nairobi</address>
+      </div>
+      <div class="contact__col contact__up">
+        <h3 class="contact__label">The site</h3>
+        <address>Church Road, off Rhapta Road<br>Westlands, Nairobi</address>
+        <p><a class="contact__link" href="https://www.google.com/maps/search/?api=1&amp;query=Church+Road+Westlands+Nairobi" target="_blank" rel="noopener">Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a></p>
+        <!-- TO FILL: visiting hours, e.g. "Monday to Saturday, 9am to 5pm". Fill it in and remove hidden. -->
+        <p class="contact__hours" hidden>[VISITING HOURS]</p>
+      </div>
+      <div class="contact__col contact__col--cta contact__up">
+        <a class="contact__btn" href="#visit" aria-controls="visit">Book a visit</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BOOK A VISIT: the visit form. It sits under Let's talk and stays closed until someone clicks any Book a visit link
+     (or arrives on #visit); site.js, "book a visit opens", closes it on load and opens it. Without script it simply shows. -->
 <section class="visit dark" id="visit" aria-labelledby="visit-title">
   <div class="wrap visit-grid">
     <div class="visit-copy">
-      <h2 id="visit-title" class="display">See it for yourself.</h2>
+      <h2 id="visit-title" class="display" data-reveal="chars">See it for yourself.</h2>
       <p class="lede">Walk Church Road, stand on the site and ask us anything. Tell us when suits you and we’ll set it up.</p>
       <div class="call">
         <p class="site-label">Call us now</p>
@@ -835,25 +1011,61 @@
 </main>
 
 <footer class="foot">
-  <div class="wrap foot-grid">
-    <div>
-      <img src="assets/img/logo-avero.png" alt="Avero" width="520" height="120" class="foot-logo" loading="lazy">
-      <p class="foot-line">True to its word.</p>
-      <p class="foot-call">Call or WhatsApp <a href="tel:+254143222111">+254&nbsp;143&nbsp;222&nbsp;111</a></p>
+  <div class="wrap foot-top">
+    <div class="foot-brand">
+      <span class="foot-logo" role="img" aria-label="Avero"></span>
+      <p class="foot-line" data-reveal="words">True to its word.</p>
+      <div class="foot-dev">
+        <span>Developed by</span>
+        <span class="foot-zain" role="img" aria-label="Zain Properties"></span>
+      </div>
     </div>
-    <div class="foot-dev">
-      <span>Developed by</span>
-      <img src="assets/img/logo-zain.png" alt="Zain Properties" width="330" height="250" loading="lazy">
-    </div>
+    <nav class="foot-cols" aria-label="Footer">
+      <div>
+        <h2 class="foot-h">Explore</h2>
+        <ul>
+          <li><a href="#location" data-reveal="words">Location</a></li>
+          <li><a href="#residences" data-reveal="words">Residences</a></li>
+          <li><a href="#availability" data-reveal="words">Prices and availability</a></li>
+          <li><a href="#rooftop" data-reveal="words">The rooftop</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="foot-h">Talk to us</h2>
+        <ul>
+          <li><a href="#visit" data-reveal="words">Book a visit</a></li>
+          <li><a href="tel:+254143222111" data-reveal="words">+254&nbsp;143&nbsp;222&nbsp;111</a></li>
+          <li><a href="https://wa.me/254143222111" target="_blank" rel="noopener" data-reveal="words">WhatsApp</a></li>
+        </ul>
+      </div>
+    </nav>
+    <!-- NEWSLETTER: hidden until it is connected to a mailing service. Set the form's action, then delete data-placeholder. -->
+    <form class="news" action="#" method="post" data-placeholder>
+      <h2 class="foot-h">News from Avero</h2>
+      <div class="news__row">
+        <label class="news__field"><span>First name</span><input name="first" autocomplete="given-name" required></label>
+        <label class="news__field"><span>Last name</span><input name="last" autocomplete="family-name" required></label>
+      </div>
+      <label class="news__field"><span>Email</span><input type="email" name="email" autocomplete="email" required></label>
+      <label class="news__consent"><input type="checkbox" name="consent" required> <span>[PLACEHOLDER: consent wording]</span></label>
+      <button class="pill" type="submit">Sign up</button>
+    </form>
   </div>
   <div class="wrap foot-small">
     <p>Images of the building and the rooftop are artist’s impressions. Sizes, layouts, specifications and finishes may change during design and construction. This website is not an offer or a contract.</p>
     <p>© 2026 Zain Properties Ltd. Church Road, off Rhapta Road, Westlands, Nairobi.</p>
   </div>
+  <div class="foot-markbox" aria-hidden="true"><p class="foot-mark">AVERO</p></div>
 </footer>
 
 <script src="assets/availability-data.js" defer></script>
+<script src="assets/vendor/gsap.min.js" defer></script>
+<script src="assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="assets/vendor/lenis.min.js" defer></script>
+<!-- the shared motion: smooth scroll, the loader, text and picture reveals, and the new sections -->
+<script src="assets/motion.js" defer></script>
 <script src="assets/site.js" defer></script>
+<script src="assets/tower.js" defer></script>
 <!-- steel-blue spring trails that follow the mouse; desktop with a mouse only, off for reduced motion -->
 <script src="assets/cursor-trails.js" defer></script>
 </body>

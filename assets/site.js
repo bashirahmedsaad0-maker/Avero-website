@@ -5,7 +5,7 @@
   /* ---------- settings ---------- */
   // Hero video: the sketch-to-building clip (9:16, 720x1280, 7 s, keyframe every 8 frames for smooth scrubbing).
   // Set to null to fall back to the sheet's scroll wipe from the pencil drawing to the render.
-  const HERO_VIDEO = 'assets/video/hero.mp4';
+  const HERO_VIDEO = null;   // was 'assets/video/hero.mp4'; the drawing sheet it played in was removed (2026-12-15)
 
   // Visit form. 'whatsapp' opens WhatsApp with the visitor's details filled in; they press send there.
   // Other modes: 'mailto' (set FORM_EMAIL) or 'demo' (sends nothing). For a server endpoint, replace sendVisit() below.
@@ -24,6 +24,12 @@
   const round = (v, d = 1000) => Math.round(v * d) / d;
   const onMQ = (mq, fn) => (mq.addEventListener ? mq.addEventListener('change', fn) : mq.addListener(fn));
   function rng(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+
+  // scroll smoothly to a point, through the shared smooth scroll (assets/motion.js) when it is running
+  const glide = top => {
+    if (window.AveroMotion) window.AveroMotion.scrollTo(top);
+    else window.scrollTo({ top, behavior: 'smooth' });
+  };
 
   const mqStatic = matchMedia(STATIC_Q);
   const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -58,7 +64,7 @@
   const hero = $('.hero');
   const stage = $('.stage');
   const sheet = $('.sheet');
-  const video = $('.scrub');
+  const video = $('.scrub') || document.createElement('video');   // the sheet and its video are gone; a stand-in keeps the old code quiet
   const cue = $('.cue');
 
   const bands = $$('.band').map((el, i, arr) => ({
@@ -173,7 +179,7 @@
       } else {
         // the drawing turns real from the crown down: pure sketch for the first 6%, finished by 92%
         const w = round(clamp((p - 0.06) / 0.86, 0, 1), 10000);
-        if (w !== lastWipe) {
+        if (sheet && w !== lastWipe) {
           sheet.style.setProperty('--y', (w * 108 - 4).toFixed(2) + '%');
           sheet.style.setProperty('--lo', round(Math.min(1, w * 14, (1 - w) * 14), 100));
           lastWipe = w;
@@ -206,8 +212,9 @@
   }
 
   // keyboard users: focusing a link in a hidden band brings that band into view
-  bands.forEach(b => b.el.addEventListener('focusin', () => {
-    if (isStatic) return;
+  // (keyboard only: a mouse click also focuses the link, and jumping here would cancel the scroll to where it leads)
+  bands.forEach(b => b.el.addEventListener('focusin', e => {
+    if (isStatic || !e.target.matches(':focus-visible')) return;
     const y = heroTop + ((b.a + b.b) / 2) * heroRange;
     if (Math.abs(window.scrollY - y) <= 4) return;
     // 'instant' beats the CSS smooth scroll, and waiting a frame lets the browser finish its own focus scroll first
@@ -343,26 +350,42 @@
   const menu = $('#menu');
   const menuBtn = $('.nav-menu');
   menuBtn.setAttribute('aria-expanded', 'false');
+  const AM = window.AveroMotion;
+  const menuAnim = () => !reduced && window.gsap;
   menuBtn.addEventListener('click', () => {
     if (typeof menu.showModal === 'function') menu.showModal(); else menu.setAttribute('open', '');
     menuBtn.setAttribute('aria-expanded', 'true');
+    if (AM) AM.stop();
+    if (menuAnim()) {
+      gsap.fromTo(menu, { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.9, ease: 'expo.inOut', overwrite: true });
+      if (AM && AM.menuIn) AM.menuIn();
+    }
   });
-  const closeMenu = () => { if (typeof menu.close === 'function') menu.close(); else menu.removeAttribute('open'); };
-  menu.addEventListener('close', () => menuBtn.setAttribute('aria-expanded', 'false'));
-  $('.menu-close').addEventListener('click', closeMenu);
+  const shut = () => { if (typeof menu.close === 'function') menu.close(); else menu.removeAttribute('open'); };
+  // closes with the sheet lifting away; then() runs as soon as the page can move again
+  const closeMenu = then => {
+    if (AM) AM.start();
+    if (typeof then === 'function') then();
+    if (!menuAnim() || !menu.open) { shut(); return; }
+    gsap.to(menu, { clipPath: 'inset(0% 0% 100% 0%)', duration: 0.75, ease: 'expo.inOut', overwrite: true, onComplete: () => { shut(); gsap.set(menu, { clearProps: 'clipPath' }); } });
+  };
+  menu.addEventListener('close', () => { menuBtn.setAttribute('aria-expanded', 'false'); if (AM) AM.start(); });
+  menu.addEventListener('cancel', e => { e.preventDefault(); closeMenu(); });   // Escape
+  $('.menu-close').addEventListener('click', () => closeMenu());
   menu.addEventListener('click', e => { if (e.target === menu) closeMenu(); });
   $$('.menu-list a').forEach(a => a.addEventListener('click', e => {
     const hash = a.getAttribute('href');
     const dest = document.querySelector(hash);
     if (!dest) return;
     e.preventDefault();
-    closeMenu();
-    requestAnimationFrame(() => {
+    // the page jumps behind the sheet, and the sheet lifts away to show it
+    closeMenu(() => {
       if (!dest.hasAttribute('tabindex')) dest.setAttribute('tabindex', '-1');
-      dest.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-      dest.focus({ preventScroll: true });
+      if (AM) AM.scrollTo(dest, { immediate: true });
+      else dest.scrollIntoView({ behavior: 'instant', block: 'start' });
       history.replaceState(null, '', hash);
     });
+    setTimeout(() => dest.focus({ preventScroll: true }), menuAnim() ? 760 : 0);
   }));
 
   /* ---------- who's moving in? ---------- */
@@ -370,7 +393,7 @@
     solo: 'Living on your own? Start with a studio, a mini 1 bed or a loft.',
     couple: 'For two: a 1 bed, a loft, or a 1 bed duplex with the bedroom upstairs.',
     family: 'Room to grow: a 2 bed, or a 2 or 3 bed duplex across two floors.',
-    invest: 'Buying to let? Look at the compact homes: the studio, the mini 1 bed and the 1 bed. Every home’s price is in the list below.'
+    invest: 'Buying to let? Look at the compact homes: the studio, the mini 1 bed and the 1 bed.'
   };
   const coll = $('.collections');
   const rows = $$('.type');
@@ -384,23 +407,38 @@
     fit.textContent = 'Good fit';
     r.querySelector('.type-name').appendChild(fit);
   });
+  // one persona state for the list and the carousel: setWho() changes it, whoListeners hear about it,
+  // and it is kept in the address as ?for=solo|couple|family|invest so a reload or a shared link restores it
+  const WHO = radios.map(r => r.value);
+  const whoListeners = [];
+  let who = null;
   function applyWho(v) {
+    who = v || null;
     let o = 0;
-    coll.classList.toggle('filtering', !!v);
+    coll.classList.toggle('filtering', !!who);
     rows.forEach(r => {
-      const m = !!v && r.dataset.for.split(' ').includes(v);
+      const m = !!who && r.dataset.for.split(' ').includes(who);
       r.classList.toggle('match', m);
       r.style.setProperty('--o', m && !reduced ? o++ : 0);
     });
-    note.textContent = v ? NOTES[v] : defaultNote;
-    clearBtn.hidden = !v;
+    note.textContent = who ? NOTES[who] : defaultNote;
+    clearBtn.hidden = !who;
+    const url = new URL(location.href);
+    if (who) url.searchParams.set('for', who); else url.searchParams.delete('for');
+    history.replaceState(history.state, '', url);
+    whoListeners.forEach(f => f(who));
+  }
+  function setWho(v) {
+    radios.forEach(r => { r.checked = r.value === v; });
+    applyWho(v);
   }
   radios.forEach(r => r.addEventListener('change', () => applyWho(r.value)));
   clearBtn.addEventListener('click', () => {
-    radios.forEach(r => { r.checked = false; });
-    applyWho(null);
+    setWho(null);
     radios[0].focus();
   });
+  const whoFromUrl = new URLSearchParams(location.search).get('for');
+  if (WHO.includes(whoFromUrl)) setWho(whoFromUrl);
 
   /* ---------- prices and availability ----------
      All figures come from assets/availability-data.js. The HTML holds the same figures as a
@@ -565,8 +603,16 @@
       map.classList.toggle('night-on', any);
       sheet.classList.toggle('night-on', any);
     }
+    // the list of homes stays hidden until there is something chosen to list: a type of home, a home on the plan,
+    // or a duplex floor (which the plan cannot draw, so the list is the only place its homes appear)
+    const homesList = $("#homes-list");
+    function syncList() {
+      if (!homesList) return;
+      homesList.hidden = !(ty || chosen >= 0 || (map && map.classList.contains("off")));
+    }
     function choose(i) {
       chosen = i;
+      syncList();
       spots.forEach((g, k) => {
         g.setAttribute('aria-checked', k === i ? 'true' : 'false');
         g.setAttribute('tabindex', k === (i < 0 ? 0 : i) ? '0' : '-1');
@@ -646,23 +692,45 @@
       else choose(chosen);
     }
 
-    function render() {
+    // when nothing of a type is left on the chosen floor, say where it still is ("Still for sale on floors 2, 5 and 9.")
+    function elsewhereText() {
+      const floors = [...new Set(homes.filter(h => h.type === ty && isOpen(h)).map(h => h.floor))];
+      if (!floors.length) return ` Every ${plural[ty].replace(/s$/, '').replace(/xe$/, 'x')} is booked or sold.`;
+      // runs of single floors read as ranges: "1 to 7 and 9 to 12"; duplex pairs ("13–14") stay as they are
+      const nums = [];
+      floors.map(f => f.replace(/^Floors? /, '')).forEach(x => {
+        const last = nums[nums.length - 1];
+        if (/^\d+$/.test(x) && last && /^\d+$/.test(String(last.b)) && +x === last.b + 1) last.b = +x;
+        else nums.push(/^\d+$/.test(x) ? { a: +x, b: +x } : { a: x, b: x });
+      });
+      const parts = nums.map(r => r.a === r.b ? `${r.a}` : r.b - r.a === 1 ? `${r.a}, ${r.b}` : `${r.a} to ${r.b}`);
+      const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+      return ` Still for sale on ${parts.length > 1 || /to|–|,/.test(parts[0]) ? 'floors' : 'floor'} ${list}.`;
+    }
+    const LIST_PAGE = 24;   // rows shown before "Show all … homes"
+    function render(all = false) {
       const fl = fSel.value;
       const scope = homes.filter(h => (!fl || h.floor === fl) && (!ty || h.type === ty));
       const open = scope.filter(isOpen);
       const shown = openBox.checked ? open : scope;
       const low = lowest(open);
       const line = `${fl || 'All floors'}, ${ty ? plural[ty] : 'all types'}: ${open.length} of ${scope.length} available` +
-        (low ? `, from ${priceText(low)}.` : '.');
+        (low ? `, from ${priceText(low)}.` : '.') +
+        (ty && fl && !open.length ? elsewhereText() : '');
       sum.textContent = line;
       if (cap) cap.textContent = line;
       drawPlan(scope);
+      syncList();
       avTable.classList.toggle('all-floors', !fl);
       if (!shown.length) {
-        body.innerHTML = '<tr class="avail-empty"><td colspan="7">None available here. Choose another floor or type of home.</td></tr>';
+        body.innerHTML = '<tr class="avail-empty"><td colspan="7"></td></tr>';
+        body.querySelector('td').textContent = 'None available here.' +
+          (ty && fl ? elsewhereText() : '') + ' Choose another floor or type of home.';
         return;
       }
-      body.replaceChildren(...shown.map(h => {
+      const rows = all ? shown : shown.slice(0, LIST_PAGE);
+      const more = shown.length - rows.length;
+      body.replaceChildren(...rows.map(h => {
         const tr = document.createElement('tr');
         if (!isOpen(h)) tr.className = 'taken';
         const kes = h.kes ? num(h.kes) : (isOpen(h) ? 'Ask us' : noPrice);
@@ -677,11 +745,33 @@
           `<td class="av-status">${h.status}</td>`;
         return tr;
       }));
+      // a long list stops after LIST_PAGE rows, so the rest of the page is not buried under it
+      if (more > 0) {
+        const tr = document.createElement('tr');
+        tr.className = 'avail-more';
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn';
+        btn.textContent = `Show all ${shown.length} homes`;
+        const note = document.createElement('span');
+        note.textContent = `Showing ${rows.length} of ${shown.length}.`;
+        td.append(note, btn);
+        tr.append(td);
+        body.append(tr);
+        btn.addEventListener('click', () => {
+          render(true);
+          // keep the reader's place: the first newly shown home takes focus
+          const next = body.rows[rows.length] && body.rows[rows.length].querySelector('th');
+          if (next) { next.tabIndex = -1; next.focus({ preventScroll: true }); }
+        });
+      }
     }
     fSel.addEventListener('change', () => { drawTypes(); render(); });
-    openBox.addEventListener('change', render);
-    // "35 of 48 available" on a type of home opens the plan and the list on that type, available homes only
-    $$('.type-avail').forEach(a => a.addEventListener('click', () => {
+    openBox.addEventListener('change', () => render());
+    // "35 of 48 available" on a type of home, or a type in Our Residences, opens the plan and the list on that type, available homes only
+    $$('.type-avail, .residences__type').forEach(a => a.addEventListener('click', () => {
       fSel.value = '';
       ty = a.dataset.show;
       openBox.checked = true;
@@ -690,6 +780,15 @@
     }));
     drawTypes();
     render();
+    // "See the homes on floor 12" in the tower (assets/tower.js) opens the plan and the list on that floor, all types
+    document.addEventListener('click', e => {
+      const a = e.target.closest && e.target.closest('[data-av-floor]');
+      if (!a || !floorOf(a.dataset.avFloor)) return;
+      fSel.value = a.dataset.avFloor;
+      ty = '';
+      drawTypes();
+      render();
+    });
   }
 
   /* ---------- tabs (rooftop amenities, places around) ---------- */
@@ -726,57 +825,8 @@
     return select;
   }
 
-  /* ---------- rooftop slides ---------- */
-  // Right half of the picture goes forward, left half goes back, and it loops. The names under the
-  // picture jump straight to a space. Arrow keys work while focus is inside; a sideways swipe works on touch.
-  const deck = $('.slides');
-  if (deck) {
-    const slides = $$('.slide', deck);
-    const names = $$('.slide-names button', deck);
-    const prevBtn = $('.slide-prev', deck), nextBtn = $('.slide-next', deck);
-    const status = $('[aria-live]', deck);
-    const titles = names.map(b => b.textContent.trim());
-    const n = slides.length;
-    let cur = 0;
-
-    function show(k, announce) {
-      cur = (k + n) % n;
-      slides.forEach((s, j) => {
-        const on = j === cur;
-        s.classList.toggle('is-on', on);
-        s.setAttribute('aria-hidden', on ? 'false' : 'true');
-        s.inert = !on;
-      });
-      names.forEach((b, j) => b.setAttribute('aria-current', j === cur ? 'true' : 'false'));
-      prevBtn.setAttribute('aria-label', 'Previous: ' + titles[(cur - 1 + n) % n]);
-      nextBtn.setAttribute('aria-label', 'Next: ' + titles[(cur + 1) % n]);
-      if (announce) status.textContent = `${titles[cur]}, ${cur + 1} of ${n}`;
-      // fetch the neighbours now so the next click shows a ready picture
-      [cur + 1, cur - 1].forEach(j => { const im = $('img', slides[(j + n) % n]); if (im.loading === 'lazy') im.loading = 'eager'; });
-    }
-
-    [prevBtn, nextBtn, $('.slide-names', deck)].forEach(el => { el.hidden = false; });
-    prevBtn.addEventListener('click', () => show(cur - 1, true));
-    nextBtn.addEventListener('click', () => show(cur + 1, true));
-    names.forEach((b, j) => b.addEventListener('click', () => show(j, true)));
-    deck.addEventListener('keydown', e => {
-      if (e.key === 'ArrowRight') { e.preventDefault(); show(cur + 1, true); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); show(cur - 1, true); }
-    });
-
-    // swipe: a clear sideways drag changes slide and swallows the tap that follows it
-    const stage = $('.slides-stage', deck);
-    let sx = 0, sy = 0, swiped = false;
-    stage.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { sx = e.clientX; sy = e.clientY; swiped = false; } });
-    stage.addEventListener('pointerup', e => {
-      if (e.pointerType === 'mouse') return;
-      const dx = e.clientX - sx, dy = e.clientY - sy;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped = true; show(cur + (dx < 0 ? 1 : -1), true); }
-    });
-    stage.addEventListener('click', e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
-
-    show(0, false);
-  }
+  /* The rooftop slides were replaced by the list rows in assets/motion.js (design-package section 28).
+     The previous code is in versions/before-motion/site.js. */
 
   /* ---------- what's around: list, photo card and a tilted map ---------- */
   const around = $('.around');
@@ -920,6 +970,47 @@
     });
   }
 
+  /* ---------- book a visit opens ----------
+     The visit form sits under Let's talk and stays closed until someone asks for it: any link to #visit
+     (the nav button, the menu, the Book a visit button, the footer, "Ask about home …") opens it, and the
+     usual smooth scroll then carries the page down to it. Arriving on #visit opens it straight away.
+     Without script the form simply shows. */
+  const visitSec = $('#visit');
+  const visitBtn = $('.contact__btn[aria-controls="visit"]');
+  if (visitSec) {
+    const opened = () => !visitSec.hidden;
+    const openVisit = () => {
+      if (opened()) return;
+      visitSec.hidden = false;
+      if (visitBtn) visitBtn.setAttribute('aria-expanded', 'true');
+      if (!reduced) {
+        visitSec.classList.add('is-opening');
+        setTimeout(() => visitSec.classList.remove('is-opening'), 900);
+      }
+      // the page just grew: the smooth scroll and the scroll-linked motion need the new height before scrolling down
+      const AM = window.AveroMotion;
+      if (AM && AM.lenis) AM.lenis.resize();
+      if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+    };
+    if (location.hash === '#visit') {
+      if (visitBtn) visitBtn.setAttribute('aria-expanded', 'true');
+    } else {
+      visitSec.hidden = true;
+      if (visitBtn) visitBtn.setAttribute('aria-expanded', 'false');
+    }
+    // capture: open it before the scroll handlers (motion.js, the menu) measure where #visit is
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href="#visit"]');
+      if (a) openVisit();
+    }, true);
+    window.addEventListener('hashchange', () => {
+      if (location.hash === '#visit' && !opened()) {
+        openVisit();
+        visitSec.scrollIntoView({ block: 'start' });
+      }
+    });
+  }
+
   /* ---------- visit form ---------- */
   const form = $('#visit-form');
   const doneBox = $('.form-done', form);
@@ -1003,6 +1094,20 @@
     } else {
       p.textContent = "We’ll call you to confirm a time.";
     }
+    // a mistyped phone number would lose the visit, so the filled-in form can come back to be corrected
+    const p3 = document.createElement('p');
+    p3.className = 'done-alt';
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'link done-edit';
+    edit.textContent = 'Edit your details';
+    edit.addEventListener('click', () => {
+      form.classList.remove('sent');
+      doneBox.hidden = true;
+      F('name').focus();
+    });
+    p3.appendChild(edit);
+    doneBox.appendChild(p3);
     doneBox.hidden = false;
     form.classList.add('sent');
     doneBox.focus();
@@ -1029,7 +1134,8 @@
       { sel: '.cloud-2', speed: 1.3, at: 0.8 },
       { sel: '.cloud-3', speed: 0.7, at: 0.45 }
     ],
-    pinsFull: 0.25, pinsGone: 0.42    // a name shows fully within this share of the screen's width from the middle, and is gone beyond the second
+    pinsFull: 0.25, pinsGone: 0.42,   // a name shows fully within this share of the screen's width from the middle, and is gone beyond the second
+    pinsMinWidth: 640                 // on narrow screens the shares are taken of this width instead, so a name stays up while its place is in view
   };
   const above = $('.above');
   if (above) {
@@ -1061,8 +1167,9 @@
       frame.style.transform = pins.style.transform = `translate3d(${x.toFixed(1)}px, -50%, 0)`;
       const o = atO * atO * (3 - 2 * atO);   // ease in and out
       curtains.forEach(c => { c.style.transform = `scaleX(${(1 - o).toFixed(4)})`; });
-      title.style.setProperty('--o', o.toFixed(3));
-      title.style.setProperty('--rise', ((1 - o) * 2).toFixed(3) + 'rem');
+      const to = Math.min(1, Math.max(0, (o - 0.6) / 0.4));   // the title waits until the ground is 60% open
+      title.style.setProperty('--o', to.toFixed(3));
+      title.style.setProperty('--rise', ((1 - to) * 15).toFixed(3) + '%');
       aNote.style.setProperty('--o', o.toFixed(3));
       const grow = 1 + ABOVE.grow * atP;
       clouds.forEach(c => {
@@ -1070,7 +1177,7 @@
         c.el.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0) scale(${grow.toFixed(4)})`;
       });
       names.forEach(n => {
-        const d = Math.abs(x + n.x * frameW - W / 2) / W;
+        const d = Math.abs(x + n.x * frameW - W / 2) / Math.max(W, ABOVE.pinsMinWidth);
         const v = d <= ABOVE.pinsFull ? 1 : d >= ABOVE.pinsGone ? 0 : 1 - (d - ABOVE.pinsFull) / (ABOVE.pinsGone - ABOVE.pinsFull);
         n.li.style.setProperty('--o', v.toFixed(3));
         n.li.style.setProperty('--rise', ((1 - v) * 10).toFixed(1) + 'px');
@@ -1113,6 +1220,734 @@
     window.addEventListener('load', aResize);
   }
 
+  /* ---------- our residences ----------
+     Pictures: hovering or focusing a group fades in its picture and opens its types; hovering or focusing a
+     type fades in that type's own picture. On touch screens a tap opens or closes a group instead.
+     Pinned scroll (wide screens, no reduced motion): the stage sticks while the section scrolls past.
+       1. As it arrives, "Our" and "Residences" slide in from 15% of the width apart and meet.
+       2. Once pinned, the words part just wide enough for a group name, and One Bedroom rises into the gap
+          with its types beneath it.
+       3. Each further stretch of scroll steps to the next type, Studio to 3 Bed Duplex: the type is underlined
+          and its picture fades in. When the types move on to the next group, the old group name slides up
+          out of the gap and the new one rises into it, and the gap resizes to fit.
+     If "Our", the gap and "Residences" are wider than the window, the line is scaled down to fit.
+     The words follow the scroll position, smoothed a little; the group names change at their scroll marks.
+     Distances are in screens of scroll (1 = one window height) after the stage has pinned. */
+  const RES = {
+    approach: 0.15,              // how far apart the words start, as a share of the window width
+    split: [0.05, 0.45],         // screens over which the words part
+    enter: 0.25,                 // screens at which One Bedroom moves into the gap
+    dimTo: 0.5,                  // the words' opacity once parted
+    pad: 0.35,                   // space either side of the group name, in the title's em
+    foot: [0.55, 0.8],           // screens over which the button fades up
+    tour: 0.8,                   // screens at which the first type (Studio) is shown
+    step: 0.32,                  // screens of scroll per type
+    hold: 0.35,                  // screens the last type stays before the section moves on
+    smooth: 0.2,                 // share of the remaining distance covered each frame
+    hoverDelay: 120              // ms the pointer rests on a group before it opens
+  };
+  const res = $('.residences');
+  if (res) {
+    const media = $$('.residences__media img', res);
+    const content = $('.residences__content', res);
+    const catList = $('.residences__cats', res);
+    const cats = $$('.residences__cat', res);
+    const types = $$('.residences__type', res);
+    const words = $$('.residences__word', res);
+    const title = $('.residences__title', res);
+    const foot = $('.residences__foot', res);
+    const mqHover = matchMedia('(hover: hover) and (pointer: fine)');
+    const mqWide = matchMedia('(min-width: 768px)');
+    res.classList.add('residences--js');
+
+    let shown = (media.find(i => i.classList.contains('is-on')) || media[0]).dataset.img;
+    const show = key => {
+      if (!key || key === shown) return;
+      shown = key;
+      media.forEach(img => {
+        const on = img.dataset.img === key;
+        if (on) { img.loading = 'eager'; img.removeAttribute('aria-hidden'); }
+        else img.setAttribute('aria-hidden', 'true');
+        img.classList.toggle('is-on', on);
+      });
+    };
+    const openCat = () => cats.find(c => c.classList.contains('is-open'));
+    const open = (cat, on = true, withPicture = true) => {
+      cats.forEach(c => {
+        const o = on && c === cat;
+        c.classList.toggle('is-open', o);
+        $('.residences__cat-btn', c).setAttribute('aria-expanded', String(o));
+      });
+      catList.classList.toggle('has-open', !!openCat());
+      if (on && withPicture) show(cat.dataset.img);
+    };
+    const mark = a => types.forEach(t => t.classList.toggle('is-current', t === a));
+    catList.classList.add('has-open');
+
+    cats.forEach(cat => {
+      const btn = $('.residences__cat-btn', cat);
+      let timer = 0;
+      btn.addEventListener('click', () => {
+        mark(null);
+        if (mqHover.matches || live) open(cat);
+        else open(cat, !cat.classList.contains('is-open'));   // touch: an accordion
+      });
+      btn.addEventListener('focus', () => { if (!live && btn.matches(':focus-visible')) { mark(null); open(cat); } });
+      btn.addEventListener('mouseenter', () => {
+        if (!mqHover.matches || live) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => { mark(null); open(cat); }, RES.hoverDelay);
+      });
+      btn.addEventListener('mouseleave', () => clearTimeout(timer));
+    });
+    const back = () => {
+      const now = types.find(t => t.classList.contains('is-current'));
+      if (now) show(now.dataset.img);
+      else { const c = openCat(); if (c) show(c.dataset.img); }
+    };
+    types.forEach(a => {
+      a.addEventListener('mouseenter', () => { if (mqHover.matches) show(a.dataset.img); });
+      a.addEventListener('mouseleave', () => { if (mqHover.matches) back(); });
+      a.addEventListener('focus', () => show(a.dataset.img));
+      a.addEventListener('blur', back);
+    });
+
+    // a shared link such as ?type=1-bed-duplex opens that group and the plan on that type
+    const wanted = new URLSearchParams(location.search).get('type');
+    const link = wanted && types.find(a => a.dataset.slug === wanted.toLowerCase());
+    if (link) {
+      open(link.closest('.residences__cat'));
+      show(link.dataset.img);
+      requestAnimationFrame(() => link.click());
+    }
+
+    // the pinned scroll
+    const pinLen = RES.tour + RES.step * (types.length - 1) + RES.hold;   // screens the stage stays pinned
+    const groupOf = a => cats.indexOf(a.closest('.residences__cat'));
+    let live = false, raf = 0, W = 0, k = 1, N = 0, P = 0, B = [], step = -2, group = -2;
+    const cur = { a: 0, s: 0, b: 0 }, tgt = { a: 0, s: 0, b: 0 };
+    const clamp01 = v => Math.min(1, Math.max(0, v));
+    const seg = (v, s, e) => clamp01((v - s) / (e - s));
+    const ease = t => 1 - Math.pow(1 - t, 3);
+    // widths at full size: the two words as a line, each group name; then the scale that makes them fit
+    const rMeasure = () => {
+      W = innerWidth;
+      const gut = Math.min(72, Math.max(20, W * 0.05));
+      title.style.transform = '';
+      words.forEach(w => { w.style.transform = ''; });
+      res.style.setProperty('--res-k', '1');
+      const l = words[0].getBoundingClientRect(), r = words[1].getBoundingClientRect();
+      const t = title.getBoundingClientRect(), box = content.getBoundingClientRect();
+      const fs = parseFloat(getComputedStyle(title).fontSize);
+      N = r.right - l.left;
+      P = RES.pad * fs;
+      B = cats.map(c => $('.residences__cat-btn', c).offsetWidth);
+      k = Math.min(1, (W - 2 * gut) / (N + Math.max(...B) + 2 * P));
+      res.style.setProperty('--res-k', k.toFixed(4));
+      const btnH = $('.residences__cat-btn', cats[0]).offsetHeight;
+      // the gap stays centred on the space between the words; scaling shrinks everything towards the title's centre
+      const cx = (t.left + t.right) / 2, mid = (l.right + r.left) / 2, cy = (t.top + t.bottom) / 2;
+      catList.style.left = `${(cx + (mid - cx) * k - box.left).toFixed(1)}px`;
+      catList.style.top = `${(cy - box.top - btnH / 2).toFixed(1)}px`;
+    };
+    const rTargets = () => {
+      const top = res.getBoundingClientRect().top, vh = innerHeight;
+      tgt.a = clamp01((vh - top) / vh);
+      tgt.s = Math.min(pinLen, Math.max(0, -top / vh));
+    };
+    // which group is in the gap and which type is shown, from the scroll position
+    const rTour = s => {
+      const i = s < RES.tour - RES.step / 2 ? -1 : Math.min(types.length - 1, Math.round((s - RES.tour) / RES.step));
+      const g = s < RES.enter ? -1 : (i < 0 ? 0 : groupOf(types[i]));
+      tgt.b = B[Math.max(0, g)] || 0;
+      if (g !== group) {
+        group = g;
+        cats.forEach((c, j) => { c.dataset.pos = j < g ? 'before' : j === g ? 'current' : 'after'; });
+      }
+      if (i !== step) {
+        step = i;
+        if (i < 0) { mark(null); open(cats[0]); }
+        else { open(cats[groupOf(types[i])], true, false); mark(types[i]); show(types[i].dataset.img); }
+      }
+    };
+    const rPaint = () => {
+      const meet = ease(cur.a), split = ease(seg(cur.s, RES.split[0], RES.split[1]));
+      const off = RES.approach * W * (1 - meet) / k;
+      const half = split * (cur.b + 2 * P) / 2;
+      words[0].style.transform = `translate3d(${(-off - half).toFixed(1)}px,0,0)`;
+      words[1].style.transform = `translate3d(${(off + half).toFixed(1)}px,0,0)`;
+      const wo = (0.45 + 0.55 * meet) * (1 - (1 - RES.dimTo) * split);
+      words.forEach(w => { w.style.opacity = wo.toFixed(3); });
+      title.style.transform = `translate3d(0,-50%,0) scale(${k.toFixed(4)})`;
+      const f = ease(seg(cur.s, RES.foot[0], RES.foot[1]));
+      foot.style.transform = `translate3d(0,${(24 * (1 - f)).toFixed(1)}px,0)`;
+      foot.style.opacity = f.toFixed(3);
+      foot.style.pointerEvents = f < 0.6 ? 'none' : '';
+    };
+    const rFrame = () => {
+      raf = 0;
+      if (!live) return;
+      rTargets();
+      rTour(tgt.s);
+      let moving = false;
+      for (const key of ['a', 's', 'b']) {
+        const d = tgt[key] - cur[key];
+        if (Math.abs(d) > (key === 'b' ? 0.3 : 0.0005)) { cur[key] += d * RES.smooth; moving = true; } else cur[key] = tgt[key];
+      }
+      rPaint();
+      if (moving) raf = requestAnimationFrame(rFrame);
+    };
+    const rScroll = () => { if (live && !raf) raf = requestAnimationFrame(rFrame); };
+    const rClear = () => {
+      [...words, foot, title].forEach(el => { el.style.transform = ''; el.style.opacity = ''; el.style.pointerEvents = ''; });
+      cats.forEach(c => { delete c.dataset.pos; });
+      catList.style.left = ''; catList.style.top = '';
+      res.style.removeProperty('--res-k');
+      res.style.height = '';
+      if (step !== -2) { mark(null); open(cats[0]); }
+      step = -2; group = -2;
+    };
+    const rMode = () => {
+      live = mqWide.matches && !reduced;
+      res.classList.toggle('is-live', live);
+      if (!live) { rClear(); return; }
+      res.style.height = `${((1 + pinLen) * 100).toFixed(1)}vh`;
+      rMeasure();
+      rTargets();
+      rTour(tgt.s);
+      cur.a = tgt.a; cur.s = tgt.s; cur.b = tgt.b;
+      rPaint();
+    };
+    // keyboard: a group or type that is not in the gap yet scrolls to its own mark when it takes focus
+    res.addEventListener('focusin', e => {
+      if (!live || !e.target.matches(":focus-visible")) return;   // keyboard only, so a click is never pulled away from where it leads
+      const t = e.target.closest('.residences__type'), c = e.target.closest('.residences__cat');
+      let at = null;
+      if (t) at = RES.tour + types.indexOf(t) * RES.step;
+      else if (c && c.dataset.pos !== 'current') at = RES.tour + types.indexOf($('.residences__type', c)) * RES.step;
+      else if (e.target.closest('.residences__foot') && cur.s < RES.foot[1]) at = RES.foot[1] + 0.02;
+      if (at !== null && Math.abs(at - tgt.s) > 0.01) {
+        // a frame later and instantly (the page scrolls smoothly), so the browser's own scroll to the focused element does not undo it
+        requestAnimationFrame(() => scrollTo({ top: res.getBoundingClientRect().top + scrollY + innerHeight * at, behavior: 'instant' }));
+      }
+    });
+    rMode();
+    onMQ(mqReduce, rMode);
+    onMQ(mqWide, rMode);
+    if (document.fonts) document.fonts.ready.then(() => { if (live) { rMeasure(); rScroll(); } });
+    window.addEventListener('scroll', rScroll, { passive: true });
+    window.addEventListener('resize', () => { if (live) { rMeasure(); rScroll(); } });
+  }
+
+  /* ---------- let's talk ----------
+     Reveal: when the section comes into view, .is-in lets the headline slide up out of its mask and the rest fade up,
+     one after another (the delays come from --i). Parallax: while the section crosses the window, the photo drifts
+     from 7% above its place down to it. With reduced motion neither runs, and nothing is ever hidden. */
+  const contact = $('.contact');
+  if (contact) {
+    const cBg = $('.contact__bg', contact);
+    const ups = $$('.contact__up', contact).filter(el => !el.hidden);
+    ups.forEach((el, k) => el.style.setProperty('--i', k === 0 ? 0 : k + 2));   // the eyebrow first, then a pause for the headline
+    let cRaf = 0;
+    const cPaint = () => {
+      cRaf = 0;
+      const r = contact.getBoundingClientRect(), vh = innerHeight;
+      const p = Math.min(1, Math.max(0, (vh - r.top) / vh));   // 0 as its top enters the window, 1 when its top reaches the top
+      cBg.style.transform = `translate3d(0, ${(-7 * (1 - p)).toFixed(2)}%, 0)`;
+    };
+    const cScroll = () => {
+      if (reduced || cRaf) return;
+      const r = contact.getBoundingClientRect();
+      if (r.top > innerHeight || r.bottom < 0) return;
+      cRaf = requestAnimationFrame(cPaint);
+    };
+    const cMode = () => {
+      if (reduced || !('IntersectionObserver' in window)) {
+        contact.classList.remove('contact--armed');
+        cBg.style.transform = '';
+        return;
+      }
+      if (!contact.classList.contains('is-in')) contact.classList.add('contact--armed');
+      cScroll();
+    };
+    if ('IntersectionObserver' in window) {
+      const cIo = new IntersectionObserver(es => es.forEach(e => {
+        if (e.isIntersecting) { contact.classList.add('is-in'); cIo.disconnect(); }
+      }), { threshold: 0.25 });
+      cIo.observe(contact);
+    }
+    cMode();
+    onMQ(mqReduce, cMode);
+    window.addEventListener('scroll', cScroll, { passive: true });
+    window.addEventListener('resize', cScroll);
+  }
+
+  /* ---------- homes carousel ("Who's moving in?", GSAP + ScrollTrigger) ----------
+     Built from the home cards in the list above (names, sizes, rooms, live prices and counts, pictures), so the
+     list stays the single source and stays on the page as the list view and the fallback.
+     The stage pins for HC_TOTAL % of the window height:
+       - 0 to 100: the first photo opens out from a centred frame to full bleed (scrubbed) while the stage
+         background turns from white to the section colour;
+       - from 90: the persona question appears over the photo (step 0);
+       - then, every HC_STEP %, one home: photos move between named boxes (main, previous, next, out, wait),
+         the old text leaves upwards and the new text rises in. Each step is one timed stretch of a paused master
+         timeline (labels hidden, s0, s1 … sN), played with tweenTo, backwards when scrolling up.
+     Picking a persona (hero chips, compact bar, phone menu, or the list) tags and lights the homes that fit, dims
+     the photos that don't, and glides to the first match. Reduced motion or no script: none of this is built. */
+  const HC_STEP = 50;                     // % of a screen of scroll per home (the brief's 110 felt long; see design-package)
+  const HC_INTRO = 130, HC_TAIL = 40;     // % before the first home, and the hold after the last
+  const homesSec = $('#homes');
+  const finder = $('.finder');
+  if (homesSec && finder && rows.length && window.gsap && window.ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+    const N = rows.length;
+    const HC_TOTAL = HC_INTRO + HC_STEP * N + HC_TAIL;
+    const LABEL = Object.fromEntries(radios.map(r => [r.value, r.nextElementSibling.textContent.trim()]));
+    const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+    // what each home looks like on a slide, read from its card
+    const DATA = rows.map(r => {
+      const c = r.closest('.coll');
+      const floors = (c.querySelector('.coll-head p').textContent.match(/Floors?\s[\d–-]+/) || [''])[0];
+      const pic = r.querySelector('.type-pic');
+      const base = pic.getAttribute('src').replace(/-\d+\.webp$/, '');
+      const size = r.querySelector('.type-size');
+      return {
+        row: r, type: r.dataset.type, fits: r.dataset.for.split(' '),
+        collection: c.querySelector('.coll-head h4').textContent.trim(), floors,
+        m2: size.firstChild.textContent.trim(), sqft: size.querySelector('span').textContent.trim(),
+        facts: r.querySelector('.type-rooms').textContent.trim().split(/,\s*/).join(' · '),
+        src: base, alt: pic.getAttribute('alt')
+      };
+    });
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const masked = (child) => { const m = el('span', 'homes__mask'); child.classList.add('homes__piece'); m.append(child); return m; };
+    const chipRow = (cls) => {
+      const wrap = el('div', cls);
+      WHO.forEach(v => { const b = el('button', 'homes__chip', LABEL[v]); b.type = 'button'; b.dataset.who = v; b.setAttribute('aria-pressed', 'false'); wrap.append(b); });
+      return wrap;
+    };
+
+    const mm = gsap.matchMedia();
+    mm.add({
+      live: '(prefers-reduced-motion: no-preference)',
+      desk: '(min-width: 1024px), (max-height: 500px) and (orientation: landscape)'
+    }, ctx => {
+      const { live, desk } = ctx.conditions;
+      if (!live) return;
+
+      /* ----- build the stage ----- */
+      const stage = el('div', 'homes__stage');
+      const pics = DATA.map((d, k) => {
+        const box = el('div', 'ap-img');
+        const img = el('img', 'ap-img-inner');
+        img.src = d.src + '-1280.webp';
+        img.srcset = `${d.src}-1280.webp 1280w, ${d.src}-2400.webp 2400w`;
+        img.sizes = k === 0 ? '100vw' : (desk ? '46vw' : '92vw');
+        img.width = 2400; img.height = 1350; img.alt = d.alt; img.decoding = 'async';
+        if (k > 1) img.loading = 'lazy';
+        box.append(img);
+        stage.append(box);
+        return box;
+      });
+      const shade = el('div', 'homes__shade'); shade.setAttribute('aria-hidden', 'true');
+      stage.append(shade);
+
+      const hero = el('div', 'homes__hero');
+      const heroTitle = el('h3', 'homes__hero-title', 'Who’s moving in?');
+      const heroChips = chipRow('homes__chips');
+      const heroMore = el('button', 'homes__more', 'Or scroll to see every home ↓'); heroMore.type = 'button';
+      const heroPieces = [
+        el('p', 'homes__eyebrow', 'Find your home'), heroTitle,
+        el('p', 'homes__hero-line', 'Choose who the home is for, and we’ll light up the homes that fit.'),
+        heroChips, heroMore
+      ];
+      heroPieces.forEach(p => hero.append(masked(p)));
+      stage.append(hero);
+
+      const textArea = el('div', 'homes__text'); textArea.setAttribute('aria-live', 'polite');
+      const slides = DATA.map((d, k) => {
+        const s = el('div', 'homes__slide');
+        const fit = el('p', 'homes__fit');
+        const h = el('h4', 'homes__name', d.type);
+        const price = el('p', 'homes__price');
+        d.row.querySelector('.type-price').childNodes.forEach(n => price.append(n.cloneNode(true)));
+        const orig = d.row.querySelector('.type-avail');
+        const avail = el('a', 'homes__avail'); avail.href = '#availability';
+        avail.append(document.createTextNode(orig.firstChild.textContent.trim() + ' '), el('span', null, '→'));
+        avail.lastChild.setAttribute('aria-hidden', 'true');
+        avail.append(orig.querySelector('.sr-only').cloneNode(true));
+        avail.addEventListener('click', e => { e.preventDefault(); orig.click(); });   // the list link opens the plan on this type
+        const next = el('button', 'homes__next', 'Next match →'); next.type = 'button';
+        const parts = [el('p', 'homes__eyebrow', `${d.collection} · ${d.floors}`), fit, h,
+          el('p', 'homes__size', `${d.m2} · ${d.sqft}`), el('p', 'homes__facts', d.facts), price, avail, next];
+        parts.forEach(p => s.append(masked(p)));
+        s.setAttribute('aria-hidden', 'true');
+        textArea.append(s);
+        return { el: s, fit, next, pieces: parts };
+      });
+      stage.append(textArea);
+
+      const corner = el('div', 'homes__corner');
+      const collName = el('p', 'homes__coll', DATA[0].collection);
+      const odo = el('p', 'homes__odo');
+      const odoMask = el('span', 'homes__odo-mask'), odoCol = el('span', 'homes__odo-col');
+      DATA.forEach((_, k) => odoCol.append(el('span', null, String(k + 1).padStart(2, '0'))));
+      odoMask.append(odoCol);
+      odo.append(odoMask, el('span', 'homes__odo-of', ` / ${String(N).padStart(2, '0')}`));
+      odo.setAttribute('aria-hidden', 'true');
+      const ticks = el('div', 'homes__ticks');
+      const tickBtns = DATA.map((d, k) => { const b = el('button', 'homes__tick'); b.type = 'button'; b.setAttribute('aria-label', `Show the ${d.type}`); b.append(el('span')); ticks.append(b); return b; });
+      corner.append(collName, odo, ticks);
+      stage.append(corner);
+
+      const bar = el('div', 'homes__bar');
+      const barChips = chipRow('homes__chips homes__chips--small');
+      const listLink = el('button', 'homes__listlink', 'See all homes as a list'); listLink.type = 'button';
+      const pill = el('button', 'homes__pill', 'For: everyone ▾'); pill.type = 'button'; pill.setAttribute('aria-expanded', 'false');
+      const menu = chipRow('homes__menu'); menu.hidden = true;
+      const menuList = el('button', 'homes__listlink', 'See all homes as a list'); menuList.type = 'button';
+      menu.append(menuList);
+      if (desk) bar.append(barChips, listLink); else bar.append(pill, menu);
+      stage.append(bar);
+
+      finder.before(stage);
+      homesSec.classList.add('homes--carousel');
+
+      /* ----- positions ----- */
+      const BOX = desk ? {
+        hero: [0, 0, 100, 100, 0], main: [27, 3.4, 45, 93.2, 28], prev: [16.6, 3.4, 8.6, 18, 18], next: [74, 78.6, 8.6, 18, 18]
+      } : {
+        hero: [0, 0, 100, 100, 0], main: [4, 3, 92, 50, 28], prev: [4, 84, 22, 12, 18], next: [74, 84, 22, 12, 18]
+      };
+      const P = name => {
+        const b = BOX[name === 'out' ? 'prev' : name === 'wait' ? 'next' : name];
+        return { left: b[0] + '%', top: b[1] + '%', width: b[2] + '%', height: b[3] + '%', borderRadius: b[4], opacity: (name === 'out' || name === 'wait') ? 0 : 1 };
+      };
+      const posAt = (k, t) => {
+        if (t <= 0) return k === 0 ? 'hero' : 'wait';
+        const d = k - (t - 1);
+        return d <= -2 ? 'out' : d === -1 ? 'prev' : d === 0 ? 'main' : d === 1 ? 'next' : 'wait';
+      };
+      const inners = pics.map(p => p.firstChild);
+
+      /* ----- initial state ----- */
+      pics.forEach((p, k) => gsap.set(p, { ...P(posAt(k, 0)), zIndex: N - k }));
+      inners.forEach((im, k) => gsap.set(im, { scale: k === 0 ? 1 : 1.2 }));
+      const heroEls = heroPieces;
+      gsap.set(heroEls, { yPercent: 110, opacity: 0 });
+      slides.forEach(s => gsap.set(s.pieces, { yPercent: 110, opacity: 0 }));
+      gsap.set([corner, bar], { opacity: 0 });
+
+      /* ----- A) the intro, scrubbed ----- */
+      const secBg = getComputedStyle(homesSec).backgroundColor;
+      const sectionBg = /rgba\(0, 0, 0, 0\)|transparent/.test(secBg) ? getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() : secBg;
+      const introTl = gsap.timeline({ scrollTrigger: { trigger: stage, start: 'top top', end: '+=100%', scrub: 0.8, invalidateOnRefresh: true } });
+      introTl
+        .fromTo(pics[0], { clipPath: desk ? 'inset(24% 32% 24% 32% round 28px)' : 'inset(30% 8% 30% 8% round 28px)' },
+          { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'power2.inOut', duration: 1 }, 0)
+        .fromTo(inners[0], { scale: 1.3 }, { scale: 1, ease: 'power2.inOut', duration: 1 }, 0)
+        .fromTo(stage, { backgroundColor: '#FFFFFF' }, { backgroundColor: sectionBg, duration: 0.4 }, 0.6);
+
+      /* ----- B) the master timeline ----- */
+      const master = gsap.timeline({ paused: true });
+      master.addLabel('hidden', 0);
+      master.fromTo(heroEls, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.8, stagger: 0.09, ease: 'power3.out', immediateRender: false }, 0);
+      master.addLabel('s0', 1);
+      for (let e = 1; e <= N; e++) {
+        const T = 1 + (e - 1) * 1.2;
+        pics.forEach((p, k) => {
+          const a = posAt(k, e - 1), b = posAt(k, e);
+          if (a === b) return;
+          const at = (e === 1 && a === 'wait' && b === 'next') ? T + 0.6 : T;
+          master.fromTo(p, P(a), { ...P(b), duration: (k === 0 && e === 1) ? 1.1 : 0.9, ease: 'power3.inOut', immediateRender: false }, at);
+        });
+        const wasMain = e === 1 ? 0 : e - 2, nowMain = e - 1;
+        inners.forEach((im, k) => {
+          const was = k === wasMain ? 1 : 1.2, now = k === nowMain ? 1 : 1.2;
+          if (was !== now) master.fromTo(im, { scale: was }, { scale: now, duration: 0.9, ease: 'power3.inOut', immediateRender: false }, T);
+        });
+        if (e > 1) {
+          master.set(pics[nowMain], { zIndex: 3 }, T);
+          master.set(pics[wasMain], { zIndex: 2 }, T);
+        }
+        if (e === 1) {
+          master.fromTo(heroEls, { yPercent: 0, opacity: 1 }, { yPercent: -110, opacity: 0, duration: 0.4, stagger: 0.05, ease: 'power2.in', immediateRender: false }, T);
+          master.fromTo(shade, { opacity: 1 }, { opacity: 0, duration: 0.4, ease: 'power2.in', immediateRender: false }, T);
+        } else {
+          // the way out moves each piece's mask, not the piece: the first slide's staggered way in (from T + 0.55) is
+          // still running when this starts, and two tweens on one element would let the later-ending one win
+          master.fromTo(slides[e - 2].pieces.map(p => p.parentElement), { yPercent: 0, opacity: 1 }, { yPercent: -110, opacity: 0, duration: 0.2, stagger: 0.03, ease: 'power2.in', immediateRender: false }, T);
+        }
+        master.fromTo(slides[e - 1].pieces, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.7, stagger: 0.06, ease: 'power3.out', immediateRender: false }, T + (e === 1 ? 0.55 : 0.35));
+        if (e === 1) master.fromTo([corner, bar], { opacity: 0 }, { opacity: 1, duration: 0.6, immediateRender: false }, T + 0.6);
+        else master.fromTo(odoCol, { yPercent: -(100 / N) * (e - 2) }, { yPercent: -(100 / N) * (e - 1), duration: 0.6, ease: 'power3.inOut', immediateRender: false }, T);
+        master.addLabel('s' + e, T + 1.2);
+      }
+
+      /* ----- state shown outside the timeline: which slide is live, the corner label, dimming ----- */
+      let current = -2, tween = null;
+      const show = step => {
+        const slideIdx = step >= 1 ? step - 1 : -1;
+        stage.classList.toggle('is-hero', step <= 0);
+        // hidden pieces are inert too, so the Tab key never lands on a control nobody can see
+        hero.setAttribute('aria-hidden', step === 0 ? 'false' : 'true');
+        hero.inert = step !== 0;
+        slides.forEach((s, k) => { s.el.setAttribute('aria-hidden', k === slideIdx ? 'false' : 'true'); s.el.inert = k !== slideIdx; });
+        corner.inert = bar.inert = step <= 0;
+        slides.forEach((s, k) => s.el.classList.toggle('is-active', k === slideIdx));
+        const shown = Math.max(0, slideIdx);
+        collName.textContent = DATA[shown].collection;
+        tickBtns.forEach((b, k) => { b.classList.toggle('is-current', k === shown); b.setAttribute('aria-current', k === shown ? 'true' : 'false'); });
+        pics.forEach((p, k) => p.classList.toggle('is-main', k === (slideIdx < 0 ? 0 : slideIdx)));
+        if (slideIdx >= 0) [slideIdx, slideIdx + 1, slideIdx + 2].forEach(k => { if (inners[k]) inners[k].loading = 'eager'; });
+      };
+
+      /* ----- C) scroll control, step-based ----- */
+      const st = ScrollTrigger.create({
+        trigger: stage, start: 'top top', end: '+=' + HC_TOTAL + '%', pin: true, anticipatePin: 1,
+        onUpdate: self => {
+          const i = self.progress * HC_TOTAL;
+          const a = (i - HC_INTRO) / HC_STEP;
+          const step = a >= 0.6 ? Math.min(N, Math.floor(a - 0.6) + 1) : (i >= 90 ? 0 : -1);
+          if (step === current) return;
+          current = step;
+          show(step);
+          if (tween) tween.kill();
+          tween = master.tweenTo(step < 0 ? 'hidden' : 's' + step, { ease: 'none' });
+        }
+      });
+      show(-1);
+      const scrollToSlide = s => {   // slide s (0-based) is step s + 1
+        const e = s + 1;
+        const top = st.start + ((HC_INTRO + HC_STEP * (e - 0.2)) / HC_TOTAL) * (st.end - st.start);
+        glide(top);
+      };
+
+      /* ----- personas ----- */
+      const allChips = $$('.homes__chip', stage);
+      const fits = (k, v) => !!v && DATA[k].fits.includes(v);
+      const paint = v => {
+        allChips.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.who === v)));
+        pill.textContent = `For: ${v ? lower(LABEL[v]) : 'everyone'} ▾`;
+        DATA.forEach((d, k) => {
+          const m = fits(k, v);
+          slides[k].el.classList.toggle('is-fit', m);
+          slides[k].fit.textContent = m ? `Good fit for ${lower(LABEL[v])}` : '';
+          let nextK = -1;
+          if (v) for (let j = k + 1; j < N; j++) if (fits(j, v)) { nextK = j; break; }
+          slides[k].next.dataset.to = nextK;
+          slides[k].el.classList.toggle('has-next', nextK >= 0);
+          tickBtns[k].classList.toggle('is-match', m);
+          pics[k].classList.toggle('is-dim', !!v && !m);
+        });
+      };
+      const pick = v => {
+        const nv = v === who ? null : v;      // the same chip again clears
+        setWho(nv);                           // updates the list too, and the address; whoListeners repaint us
+        if (nv) { const first = DATA.findIndex((_, k) => fits(k, nv)); if (first >= 0) scrollToSlide(first); }
+      };
+      whoListeners.push(paint);
+      paint(who);
+      allChips.forEach(b => b.addEventListener('click', () => { pick(b.dataset.who); closeMenu(); }));
+      slides.forEach(s => s.next.addEventListener('click', () => { const to = +s.next.dataset.to; if (to >= 0) scrollToSlide(to); }));
+      tickBtns.forEach((b, k) => b.addEventListener('click', () => scrollToSlide(k)));
+      heroMore.addEventListener('click', () => scrollToSlide(0));
+      const openList = () => {
+        homesSec.classList.add('homes--list-open');
+        closeMenu();
+        ScrollTrigger.refresh();
+        const target = $('.collections');
+        glide(target.getBoundingClientRect().top + window.scrollY - 120);
+      };
+      listLink.addEventListener('click', openList);
+      menuList.addEventListener('click', openList);
+      function closeMenu() { menu.hidden = true; pill.setAttribute('aria-expanded', 'false'); }
+      pill.addEventListener('click', () => { const open = menu.hidden; menu.hidden = !open; pill.setAttribute('aria-expanded', String(open)); });
+      const onKey = e => { if (e.key === 'Escape' && !menu.hidden) { closeMenu(); pill.focus(); } };
+      const onDoc = e => { if (!menu.hidden && !bar.contains(e.target)) closeMenu(); };
+      document.addEventListener('keydown', onKey);
+      document.addEventListener('click', onDoc);
+
+      return () => {
+        if (tween) tween.kill();
+        const i = whoListeners.indexOf(paint); if (i >= 0) whoListeners.splice(i, 1);
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('click', onDoc);
+        stage.remove();
+        homesSec.classList.remove('homes--carousel', 'homes--list-open');
+      };
+    });
+  }
+
+  /* ---------- finishes slider (GSAP + ScrollTrigger, assets/vendor) ----------
+     The stage pins for (N - 1) * FIN.step + FIN.lead % of the window height (310% with six slides). Scrolling past each threshold plays the
+     next slide change as one timed animation (not scrubbed), and scrolling back plays it in reverse:
+       - the one shared picture card slides sideways to the column the new slide's picture belongs in
+         (two-column layout only),
+       - inside it the old picture drops out downwards while the new one drops in from the top, each photo
+         moving against the wipe,
+       - the new text card rises into the half the picture just left, then its three lines and its counter
+         and copy come up.
+     Every change is a stretch of one paused master timeline between labels s0 … s5; tweenTo() plays to the
+     label for the slide the scroll position asks for. With reduced motion or no script, nothing here runs
+     and the slides stay stacked. gsap.matchMedia undoes everything when the layout or the setting changes. */
+  const FIN = { step: 50, lead: 60, threshold: 0.3, gap: 12 };   // step: % of a screen of scroll per slide; lead: extra hold after the last one
+  const fin = $('.finishes');
+  if (fin && window.gsap && window.ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+    const stage = $('.finishes__stage', fin), track = $('.finishes__track', fin);
+    const slides = $$('.finishes__slide', fin);
+    const N = slides.length;
+    const mm = gsap.matchMedia();
+    mm.add({
+      live: '(prefers-reduced-motion: no-preference)',
+      two: '(min-width: 1024px), (max-height: 500px) and (orientation: landscape)'
+    }, ctx => {
+      const { live, two } = ctx.conditions;
+      if (!live) return;
+      fin.classList.add('finishes--live', two ? 'finishes--two' : 'finishes--stack');
+
+      // one shared picture card, holding every slide's <img> (moved, not copied, so the alt text goes with it)
+      const media = document.createElement('div');
+      media.className = 'finishes__media';
+      const firstSide = slides[0].dataset.side;
+      if (firstSide === 'left') media.classList.add('is-left');
+      const items = slides.map((s, i) => {
+        const item = document.createElement('div');
+        item.className = 'finishes__item';
+        item.style.zIndex = i + 1;
+        item.append($('img', s));
+        media.append(item);
+        s.style.zIndex = i + 1;
+        return item;
+      });
+      track.append(media);
+      const imgs = items.map(it => $('img', it));
+      const cards = slides.map(s => $('.finishes__card', s));
+      const lines = slides.map(s => $$('.line', s));
+      const foots = slides.map(s => [$('.finishes__count', s), $('.finishes__copy', s)]);
+      const preload = k => { if (imgs[k] && imgs[k].loading === 'lazy') imgs[k].loading = 'eager'; };
+      const setActive = k => slides.forEach((s, i) => {
+        const on = i === k;
+        s.classList.toggle('is-active', on);
+        if (on) s.removeAttribute('aria-hidden'); else s.setAttribute('aria-hidden', 'true');
+        items[i].setAttribute('aria-hidden', on ? 'false' : 'true');
+      });
+      setActive(0);
+
+      // where everything waits: slide 1 for the intro, slides 2 … N for the scroll
+      gsap.set(cards[0], { yPercent: 105 });
+      gsap.set(media, { yPercent: 105 });
+      gsap.set(imgs[0], { scale: 1.25 });
+      gsap.set(lines[0], { yPercent: 110, opacity: 0 });
+      gsap.set(foots[0], { y: 16, opacity: 0 });
+      gsap.set(items.slice(1), { yPercent: -100 });
+      gsap.set(imgs.slice(1), { scale: 1.35, yPercent: 15 });
+      gsap.set(cards.slice(1), { yPercent: 105 });
+      gsap.set(lines.slice(1).flat(), { yPercent: 110, opacity: 0 });
+      gsap.set(foots.slice(1).flat(), { y: 16, opacity: 0 });
+
+      // the intro, once, when the stage's top reaches 75% of the window
+      const intro = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } })
+        .to(cards[0], { yPercent: 0, duration: 1.1 }, 0)
+        .to(media, { yPercent: 0, duration: 1.1 }, 0.12)
+        .to(imgs[0], { scale: 1, duration: 1.6 }, 0.12)
+        .to(lines[0], { yPercent: 0, opacity: 1, duration: 0.8, stagger: 0.08 }, 0.5)
+        .to(foots[0], { y: 0, opacity: 1, duration: 0.7, stagger: 0.1 }, 0.9);
+      ScrollTrigger.create({ trigger: stage, start: 'top 75%', once: true, onEnter: () => { preload(0); preload(1); intro.play(); } });
+
+      // the master timeline: one stretch per slide change, labelled s0 … s(N-1)
+      const master = gsap.timeline({ paused: true });
+      master.addLabel('s0', 0);
+      const offX = (away) => away ? (firstSide === 'right' ? -100 : 100) : 0;
+      const offPx = (away) => away ? (firstSide === 'right' ? -FIN.gap : FIN.gap) : 0;
+      for (let t = 1; t < N; t++) {
+        const r = (t - 1) * 1.1;
+        if (two) {
+          const was = slides[t - 1].dataset.side !== firstSide, now = slides[t].dataset.side !== firstSide;
+          master.fromTo(media, { xPercent: offX(was), x: offPx(was) }, { xPercent: offX(now), x: offPx(now), duration: 0.9, ease: 'power3.inOut', immediateRender: false }, r);
+        }
+        master
+          .fromTo(items[t - 1], { yPercent: 0 }, { yPercent: 100, duration: 0.8, ease: 'power3.inOut', immediateRender: false }, r + 0.05)
+          .fromTo(items[t], { yPercent: -100 }, { yPercent: 0, duration: 0.8, ease: 'power3.inOut', immediateRender: false }, r + 0.05)
+          .fromTo(imgs[t], { scale: 1.35, yPercent: 15 }, { scale: 1, yPercent: 0, duration: 0.9, ease: 'power2.out', immediateRender: false }, r + 0.05)
+          .fromTo(imgs[t - 1], { scale: 1, yPercent: 0 }, { scale: 1.35, yPercent: -15, duration: 0.8, ease: 'power2.in', immediateRender: false }, r + 0.05)
+          .fromTo(cards[t], { yPercent: 105 }, { yPercent: 0, duration: 0.9, ease: 'power3.inOut', immediateRender: false }, r)
+          .fromTo(lines[t], { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.5, stagger: 0.06, ease: 'power3.out', immediateRender: false }, r + 0.5)
+          .fromTo(foots[t], { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.08, ease: 'power3.out', immediateRender: false }, r + 0.65)
+          .addLabel('s' + t, r + 1.1);
+      }
+
+      // scroll control: pinned, step-based. Past each threshold, play to that slide's label (backwards too)
+      const span = (N - 1) * FIN.step + FIN.lead;
+      let index = 0, tween = null;
+
+      // ‹ › in the top right corner, for anyone who would rather click than scroll: each press scrolls the
+      // page to the next (or previous) slide's place in the pin, so the scroll and the slide never disagree
+      const arrows = document.createElement('div');
+      arrows.className = 'finishes__arrows';
+      arrows.setAttribute('role', 'group');
+      arrows.setAttribute('aria-label', 'Browse the finishes');
+      const chevron = d => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      arrows.innerHTML =
+        `<button type="button" class="finishes__arrow" data-dir="-1" aria-label="Previous finish">${chevron('M15 5l-7 7 7 7')}</button>` +
+        `<button type="button" class="finishes__arrow" data-dir="1" aria-label="Next finish">${chevron('M9 5l7 7-7 7')}</button>`;
+      track.append(arrows);
+      const [prevBtn, nextBtn] = $$('.finishes__arrow', arrows);
+      let aim = null, aimAt = 0;   // where a press is heading, so quick double presses add up
+      const syncArrows = () => {
+        const at = aim !== null ? aim : index;
+        prevBtn.setAttribute('aria-disabled', at === 0 ? 'true' : 'false');
+        nextBtn.setAttribute('aria-disabled', at === N - 1 ? 'true' : 'false');
+      };
+      arrows.addEventListener('click', e => {
+        const b = e.target.closest('.finishes__arrow');
+        if (!b || b.getAttribute('aria-disabled') === 'true') return;
+        if (aim !== null && performance.now() - aimAt > 1500) aim = null;
+        const k = Math.max(0, Math.min(N - 1, (aim !== null ? aim : index) + Number(b.dataset.dir)));
+        aim = k; aimAt = performance.now();
+        syncArrows();
+        // the middle of slide k's stretch of the pin (see onUpdate below)
+        const p = k === 0 ? 0 : k - 0.2;
+        glide(pinST.start + p * FIN.step / 100 * window.innerHeight);
+      });
+
+      const go = k => {
+        if (k === index) return;
+        if (intro.progress() < 1) intro.progress(1);   // a fast scroll finishes the intro first
+        index = k;
+        if (aim === k) aim = null;
+        syncArrows();
+        setActive(k);
+        preload(k); preload(k + 1);
+        if (tween) tween.kill();
+        tween = master.tweenTo('s' + k, { ease: 'none' });
+      };
+      syncArrows();
+      const pinST = ScrollTrigger.create({
+        trigger: stage, start: 'top top', end: '+=' + span + '%', pin: true, anticipatePin: 1,
+        onUpdate: self => {
+          const p = self.progress * span / FIN.step;
+          go(p < FIN.threshold ? 0 : Math.min(N - 1, Math.floor(p - FIN.threshold) + 1));
+        }
+      });
+
+      return () => {
+        if (tween) tween.kill();
+        // put every picture back in its own slide, and the slides back as they were
+        slides.forEach((s, i) => {
+          $('.finishes__pic', s).append(imgs[i]);
+          s.style.zIndex = '';
+          s.removeAttribute('aria-hidden');
+          s.classList.remove('is-active');
+        });
+        media.remove();
+        arrows.remove();
+        fin.classList.remove('finishes--live', 'finishes--two', 'finishes--stack');
+      };
+    });
+  }
+
   /* ---------- start ---------- */
   measure();
   onScroll();
@@ -1128,9 +1963,9 @@
     loadRunning = true;
     kick();
   };
-  if (document.fonts && document.fonts.ready) {
-    Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]).then(startLoad);
-  } else startLoad();
+  // the hero's first move starts as the loader lifts (assets/motion.js)
+  const fontsIn = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]) : Promise.resolve();
+  Promise.all([fontsIn, window.AveroMotion ? window.AveroMotion.ready : null]).then(startLoad);
   loadVideo();
   window.addEventListener('load', queueMeasure);
 })();
