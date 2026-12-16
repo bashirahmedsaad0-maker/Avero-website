@@ -1530,10 +1530,11 @@
     const mm = gsap.matchMedia();
     mm.add({
       live: '(prefers-reduced-motion: no-preference)',
-      desk: '(min-width: 1024px), (max-height: 500px) and (orientation: landscape)'
+      desk: '(min-width: 1024px), (max-height: 500px) and (orientation: landscape)',
+      phone: '(max-width: 767px), (max-height: 500px) and (orientation: landscape)'   // phones scroll the plain list: a held carousel fights a finger flick
     }, ctx => {
-      const { live, desk } = ctx.conditions;
-      if (!live) return;
+      const { live, desk, phone } = ctx.conditions;
+      if (!live || phone) return;
 
       /* ----- build the stage ----- */
       const stage = el('div', 'homes__stage');
@@ -1801,10 +1802,11 @@
     const mm = gsap.matchMedia();
     mm.add({
       live: '(prefers-reduced-motion: no-preference)',
-      two: '(min-width: 1024px), (max-height: 500px) and (orientation: landscape)'
+      two: '(min-width: 1024px), (max-height: 500px) and (orientation: landscape)',
+      phone: '(max-width: 767px), (max-height: 500px) and (orientation: landscape)'   // phones get the stacked cards: a held slider fights a finger flick
     }, ctx => {
-      const { live, two } = ctx.conditions;
-      if (!live) return;
+      const { live, two, phone } = ctx.conditions;
+      if (!live || phone) return;
       fin.classList.add('finishes--live', two ? 'finishes--two' : 'finishes--stack');
 
       // one shared picture card, holding every slide's <img> (moved, not copied, so the alt text goes with it)

@@ -104,7 +104,7 @@
     const hash = a.getAttribute('href');
     if (hash.length < 2) return;
     const dest = document.getElementById(decodeURIComponent(hash.slice(1)));
-    if (!dest || !lenis) return;
+    if (!dest) return;                                   // touch screens (no Lenis) glide too: scrollTo below uses the browser's own smooth scroll
     e.preventDefault();
     scrollTo(dest);
     history.pushState(null, '', hash);

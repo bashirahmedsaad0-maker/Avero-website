@@ -81,7 +81,9 @@ html{
   -webkit-text-size-adjust:100%;
   scroll-padding-top:96px;
 }
-@media (prefers-reduced-motion:no-preference){ html{ scroll-behavior:smooth; } }
+/* smooth jumps to a section only with a mouse or trackpad. On touch screens a page-wide smooth scroll fights the
+   pinned sections, so motion.js glides those links itself */
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){ html{ scroll-behavior:smooth; } }
 body{
   margin:0;
   overflow-x:hidden; overflow-x:clip;
@@ -1882,4 +1884,30 @@ html:not(.js) .rows__body[hidden]{ display:block; }
   .rows__item.is-on .rows__a{ transform:none; }
   .rows__b{ display:none; }
   .rows__item.is-on .rows__a{ color:var(--accent); font-style:italic; }
+}
+
+/* ---------- phone address bar ----------
+   Phone browsers show and hide the address bar as you scroll. 100svh is the screen with the bar showing, 100lvh with
+   it hidden. The full-screen stages that hold still while you scroll use the larger one, so no strip opens under them
+   when the bar slides away, and what sits at their foot is lifted by the difference (--bar), so the bar never covers
+   it. On a computer the two are the same and nothing moves. */
+:root{ --bar:0px; }
+@supports (height:100lvh){ :root{ --bar:calc(100lvh - 100svh); } }
+@media (prefers-reduced-motion:no-preference){
+  .js .stage{ height:100vh; height:100lvh; }
+  .roofs.is-live .roofs__stage{ height:100vh; height:100lvh; }
+}
+@media (prefers-reduced-motion:no-preference) and (orientation:portrait){
+  .js .hero-copy{ bottom:calc(max(12%, 72px) + var(--bar)); }
+}
+.homes__hero{ bottom:calc(clamp(28px, 7vh, 72px) + var(--bar)); }
+@media (max-height:500px) and (orientation:landscape){ .homes__hero{ bottom:calc(16px + var(--bar)); } }
+.roofs.is-live .roofs__content{ bottom:calc(clamp(40px, 8vh, 84px) + var(--bar)); }
+.finishes--live .finishes__stage{ padding-bottom:calc(32px + var(--bar)); }
+@media (max-width:1023.98px){ .finishes--live .finishes__stage{ padding-bottom:calc(20px + var(--bar)); } }
+@media (max-width:767px), (max-width:1023px) and (orientation:portrait){
+  .roofs.is-live .roofs__content{ bottom:calc(clamp(32px, 6vh, 56px) + var(--bar)); }
+}
+@media (max-width:719.98px), (max-height:500px) and (orientation:landscape){
+  .finishes--live .finishes__stage{ padding-bottom:calc(12px + var(--bar)); }
 }
