@@ -590,7 +590,84 @@
     const small = slides.map(s => $$('.roofs__chapeau, .roofs__text', s));
     const now = $('.roofs__now', roofs), fill = $('.roofs__line span', roofs);
     const n = slides.length, LEAD = .15;
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
+    /* phones: one space at a time, changed with the two arrows or a sideways swipe, instead of holding the page still.
+       The next space wipes in from the side it comes from, its picture settling from a slight zoom; the one it covers
+       drifts the other way and its words leave; the new name rises out of its own line, then its text fades in. */
+    const ARROW = d => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    function swipeRoofs() {
+      roofs.classList.add('is-swipe');
+      const stage = $('.roofs__stage', roofs);
+      const nav = document.createElement('div');
+      nav.className = 'roofs__nav';
+      nav.innerHTML = `<button type="button" class="roofs__arrow" aria-label="Previous space">${ARROW('M15 5l-7 7 7 7')}</button>`
+        + `<button type="button" class="roofs__arrow" aria-label="Next space">${ARROW('M9 5l7 7-7 7')}</button>`;
+      const [prev, next] = $$('button', nav);
+      const said = document.createElement('p');
+      said.className = 'sr-only';
+      said.setAttribute('aria-live', 'polite');
+      stage.append(nav, said);
+      let cur = 0, tl = null;
+      const show = k => {
+        slides.forEach((s, i) => { s.inert = i !== k; s.setAttribute('aria-hidden', i === k ? 'false' : 'true'); });
+        prev.disabled = k === 0;
+        next.disabled = k === n - 1;
+        now.textContent = String(k + 1).padStart(2, '0');
+        gsap.to(fill, { scaleX: (k + 1) / n, duration: .6, ease: 'power2.out', overwrite: true });
+      };
+      function go(k) {
+        k = Math.max(0, Math.min(n - 1, k));
+        if (k === cur) return;
+        if (tl) tl.progress(1).kill();
+        const from = cur, dir = k > from ? 1 : -1;
+        cur = k;
+        slides.forEach((s, i) => gsap.set(s, { zIndex: i === k ? 3 : i === from ? 2 : 1 }));
+        show(k);
+        said.textContent = `${$('.roofs__title', slides[k]).textContent}, ${k + 1} of ${n}`;
+        tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } })
+          .fromTo(slides[k], { clipPath: dir > 0 ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .8 }, 0)
+          .fromTo(media[k], { scale: 1.2, xPercent: dir * 8 }, { scale: 1, xPercent: 0, duration: 1, ease: 'power2.out' }, 0)
+          .fromTo(media[from], { xPercent: 0 }, { xPercent: -dir * 14, duration: .8 }, 0)
+          .fromTo(content[from], { x: 0, opacity: 1 }, { x: -dir * 40, opacity: 0, duration: .3, ease: 'power1.in' }, 0)
+          .set(content[k], { x: 0, opacity: 1 }, 0)
+          .fromTo(names[k], { yPercent: 110 }, { yPercent: 0, duration: .45, ease: 'power2.out' }, .4)
+          .fromTo(small[k], { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .35, stagger: .05, ease: 'power1.out' }, .5)
+          .add(() => { gsap.set(media[from], { xPercent: 0 }); gsap.set(content[from], { x: 0, opacity: 1 }); });
+      }
+      prev.addEventListener('click', () => go(cur - 1));
+      next.addEventListener('click', () => go(cur + 1));
+      // a sideways swipe over the picture; up and down still scroll the page (touch-action: pan-y in site.css)
+      let sx = 0, sy = 0, down = false;
+      const onDown = e => { if (e.target.closest('.roofs__nav')) return; down = true; sx = e.clientX; sy = e.clientY; };
+      const onUp = e => {
+        if (!down) return;
+        down = false;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) go(cur + (dx < 0 ? 1 : -1));
+      };
+      const onCancel = () => { down = false; };
+      stage.addEventListener('pointerdown', onDown);
+      stage.addEventListener('pointerup', onUp);
+      stage.addEventListener('pointercancel', onCancel);
+      slides.forEach((s, k) => gsap.set(s, { zIndex: k === 0 ? 3 : 1 }));
+      show(0);
+      requestAnimationFrame(() => ScrollTrigger.refresh());
+      return () => {
+        if (tl) tl.kill();
+        stage.removeEventListener('pointerdown', onDown);
+        stage.removeEventListener('pointerup', onUp);
+        stage.removeEventListener('pointercancel', onCancel);
+        nav.remove();
+        said.remove();
+        roofs.classList.remove('is-swipe');
+        slides.forEach(s => { s.inert = false; s.removeAttribute('aria-hidden'); });
+        gsap.set([...slides, ...media, ...content, ...names, ...small.flat(), fill], { clearProps: 'all' });
+        now.textContent = '01';
+        requestAnimationFrame(() => ScrollTrigger.refresh());
+      };
+    }
+    mm.add({ live: '(prefers-reduced-motion: no-preference)', phone: '(max-width: 767px), (max-height: 500px) and (orientation: landscape)' }, ctx => {
+      if (!ctx.conditions.live) return;
+      if (ctx.conditions.phone) return swipeRoofs();   // phones: arrows and swipe, no held page
       roofs.classList.add('is-live');
       slides.forEach((s, k) => gsap.set(s, { zIndex: k + 1 }));
       let shown = -1;

@@ -1911,3 +1911,32 @@ html:not(.js) .rows__body[hidden]{ display:block; }
 @media (max-width:719.98px), (max-height:500px) and (orientation:landscape){
   .finishes--live .finishes__stage{ padding-bottom:calc(12px + var(--bar)); }
 }
+
+/* ---------- rooftop on phones: arrows and swipe ----------
+   Phones (motion.js adds .is-swipe) see one space at a time in a screen-tall frame and change it with the two arrows
+   under the text or a sideways swipe; up and down still scroll the page. */
+.roofs__nav{ display:none; }
+.roofs.is-swipe .roofs__stage{ position:relative; height:100vh; height:100svh; min-height:560px; overflow:hidden; touch-action:pan-y; }
+.roofs.is-swipe .roofs__slide{ position:absolute; inset:0; height:auto; min-height:0; }
+.roofs.is-swipe .roofs__count{
+  display:flex; align-items:center; gap:18px; position:absolute; z-index:20; left:var(--gut); top:calc(var(--nav-h) + 32px); margin:0;
+  font-size:var(--t-xs); letter-spacing:.14em; font-variant-numeric:tabular-nums lining-nums;
+}
+.roofs.is-swipe .roofs__note{ display:block; position:absolute; z-index:20; right:var(--gut); top:calc(var(--nav-h) + 32px); }
+.roofs.is-swipe .roofs__content{ bottom:calc(clamp(32px, 6vh, 56px) + 68px); }
+.roofs.is-swipe .roofs__nav{ display:flex; gap:12px; position:absolute; z-index:20; left:var(--gut); bottom:clamp(32px, 6vh, 56px); }
+.roofs__arrow{
+  width:48px; height:48px; display:grid; place-items:center; padding:0; border-radius:50%; cursor:pointer;
+  border:1px solid color-mix(in srgb, var(--text-on-dark) 60%, transparent);
+  background:color-mix(in srgb, var(--shade) 35%, transparent); color:var(--text-on-dark);
+  transition:opacity .2s, background-color .2s; touch-action:manipulation;
+}
+.roofs__arrow svg{ width:20px; height:20px; }
+.roofs__arrow:active{ background:color-mix(in srgb, var(--shade) 60%, transparent); }
+.roofs__arrow:disabled{ opacity:.35; cursor:default; }
+@media (max-height:500px) and (orientation:landscape){
+  .roofs.is-swipe .roofs__stage{ min-height:0; }
+  .roofs.is-swipe .roofs__count,.roofs.is-swipe .roofs__note{ top:calc(var(--nav-h) + 16px); }
+  .roofs.is-swipe .roofs__content{ bottom:calc(20px + 60px); }
+  .roofs.is-swipe .roofs__nav{ bottom:20px; }
+}
